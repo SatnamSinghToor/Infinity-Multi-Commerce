@@ -269,7 +269,7 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
                               iconSize: 26,
                             )
                           : CategoryArt(
-                              imageUrl: categoryImageUrl(provider, name),
+                              imageUrl: provider.categoryImage(name),
                               icon: categoryIcon(provider, name),
                               tint:
                                   categoryTints[(i - 1) % categoryTints.length],

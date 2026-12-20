@@ -21,18 +21,6 @@ const categoryTints = [
   Color(0xFFFCEBEF),
 ];
 
-String? categoryImageUrl(ProductProvider provider, String category) {
-  for (final product in provider.allProducts) {
-    final url = product.imageUrl;
-    if (provider.inCategoryGroup(product, category) &&
-        url != null &&
-        url.isNotEmpty) {
-      return url;
-    }
-  }
-  return null;
-}
-
 IconData categoryIcon(ProductProvider provider, String category) {
   final index = provider.categories.indexOf(category);
   return index >= 0 && index < provider.categoryIcons.length

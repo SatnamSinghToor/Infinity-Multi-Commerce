@@ -114,6 +114,7 @@ class _ProductCardState extends State<ProductCard> {
   static const Color _line = Color(0xFFE3E6EB);
   static const Color _footerBg = Color(0xFFF8F9FB);
   static const Color _starYellow = Color(0xFFFFC93D);
+  static const Color _starEmpty = Color(0xFFE3E6EB);
   static const Color _clockSlate = Color(0xFF8B94A2);
   static const Color _unitPriceInk = Color(0xFF535B68);
   static const Color _tagBg = Color(0xFFFFFAEE);
@@ -853,45 +854,42 @@ class _ProductCardState extends State<ProductCard> {
             ),
           ],
           const SizedBox(height: 6),
-          if (product.rating > 0)
-            Row(
+          // Always drawn: a card with no star row reads as a broken card
+          // rather than a fresh product, so an unrated row keeps the empty
+          // stars and swaps the score for a "New" label.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (widget.richMeta)
-                          ...List.generate(
-                            5,
-                            (_) => Icon(
-                              Icons.star_rounded,
-                              size: dense ? 15 : 17,
-                              color: _starYellow,
-                            ),
-                          )
-                        else
-                          ...List.generate(
-                            5,
-                            (index) => Icon(
-                              Iconsax.star_copy,
-                              size: dense ? 14 : 16,
-                              color: (index + 1) <= product.rating
-                                  ? _starYellow
-                                  : (index + 0.5 <= product.rating
-                                        ? _starYellow.withValues(alpha: 0.5)
-                                        : const Color(0xFFE3E6EB)),
-                            ),
-                          ),
-                      ],
+                if (widget.richMeta)
+                  ...List.generate(
+                    5,
+                    (_) => Icon(
+                      Icons.star_rounded,
+                      size: dense ? 15 : 17,
+                      color: product.rating > 0 ? _starYellow : _starEmpty,
+                    ),
+                  )
+                else
+                  ...List.generate(
+                    5,
+                    (index) => Icon(
+                      Iconsax.star_copy,
+                      size: dense ? 14 : 16,
+                      color: (index + 1) <= product.rating
+                          ? _starYellow
+                          : (index + 0.5 <= product.rating
+                                ? _starYellow.withValues(alpha: 0.5)
+                                : _starEmpty),
                     ),
                   ),
-                ),
                 const SizedBox(width: 5),
                 Text(
-                  product.rating.toStringAsFixed(1),
+                  product.rating > 0
+                      ? product.rating.toStringAsFixed(1)
+                      : AppLocalizations.of(context).productRatingNew,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
@@ -904,6 +902,7 @@ class _ProductCardState extends State<ProductCard> {
                 ),
               ],
             ),
+          ),
           const SizedBox(height: 6),
           Row(
             children: [

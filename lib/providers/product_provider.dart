@@ -195,7 +195,18 @@ class ProductProvider extends ChangeNotifier {
 
   static const noPicture = 'none';
 
+  /// The category's own cover: `image_url` when it has one, otherwise the
+  /// category-tile art stored in `icon_url`. Products in the category are not
+  /// a stand-in — a shelf showing a shampoo bottle is not a Beauty cover.
   String? categoryImage(String name) {
+    final url = _categoryImages[name];
+    if (url == noPicture) return null;
+    return url ?? _cardImages[name];
+  }
+
+  /// Just `categories.image_url`, with no tile-art fallback — for shelves that
+  /// already draw the tile art as their cover.
+  String? categoryPicture(String name) {
     final url = _categoryImages[name];
     return url == noPicture ? null : url;
   }

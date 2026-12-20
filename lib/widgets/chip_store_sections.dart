@@ -146,11 +146,10 @@ class ChipStoreSections extends StatelessWidget {
       ),
     );
 
+    // Cover art only: a shelf card stands for a category, so a product photo
+    // from inside it is not a cover. Falls back to the tinted placeholder.
     String? photoOf(String name, List<Product> list) =>
-        provider.categoryImage(name) ??
-        list
-            .map((p) => p.imageUrl)
-            .firstWhere((u) => (u ?? '').isNotEmpty, orElse: () => null);
+        provider.categoryImage(name);
 
     final withPhoto = all.where((p) => (p.imageUrl ?? '').isNotEmpty).toList();
     final deals = withPhoto.where((p) => p.discountPercent > 0).toList()

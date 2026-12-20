@@ -382,7 +382,7 @@ class _TileBlock {
             for (var i = 0; i < subs.length; i++)
               CategoryTile(
                 name: subs[i].name,
-                imageUrl: categoryImageUrl(provider, subs[i].name),
+                imageUrl: provider.categoryImage(subs[i].name),
                 icon: Iconsax.category_copy,
                 tint: categoryTints[i % categoryTints.length],
                 onTap: () => Navigator.push(

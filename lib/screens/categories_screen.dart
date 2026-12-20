@@ -38,9 +38,10 @@ class CategoriesScreen extends StatelessWidget {
         .toList();
     final names = stocked.isEmpty ? all : stocked;
 
-    String? picture(String name) => provider.pictureRemoved(name)
-        ? null
-        : provider.categoryImage(name) ?? categoryImageUrl(provider, name);
+    // The tile art is the cover here, so this slot only takes a picture the
+    // category actually uploaded — never a product photo from inside it.
+    String? picture(String name) =>
+        provider.pictureRemoved(name) ? null : provider.categoryPicture(name);
 
     CategoryTile tile(int i) {
       final name = names[i];
