@@ -36,7 +36,7 @@ echo "OK  $count migrations applied cleanly"
 missing=$("${PSQL[@]}" -At -c "
   with wanted(name) as (values
     ('profiles'),('addresses'),('stores'),('categories'),('products'),('product_variants'),
-    ('cart_items'),('orders'),('order_items'),('wallet_transactions'),('reviews'),
+    ('cart_items'),('orders'),('order_items'),('order_status_events'),('wallet_transactions'),('reviews'),
     ('banners'),('notifications'),('wishlist_items'),('coupons'),('coupon_usages'),
     ('sellers'),('delivery_partners'),('delivery_earnings'),('delivery_tracking'),
     ('delivery_ratings'),('order_issues'),('return_requests'),('payment_methods'),

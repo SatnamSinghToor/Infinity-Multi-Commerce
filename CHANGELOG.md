@@ -6,6 +6,33 @@ All notable changes to Infinity.
 
 ---
 
+## [Unreleased] - 2026-12-20
+
+### Added
+- Rider run flow as its own screens, matching the delivery journey: a run
+  screen with pickup/drop stops, items, bill, cash to collect, customer call,
+  navigation and a mini timeline; a full order timeline; and an earnings
+  credited screen that shows the fee, the tip and the COD cash carried.
+- `SlideToConfirm` control, used for "Slide to mark picked up" and "Slide to
+  verify delivery" so a hand-off can't be closed by a stray tap.
+- Delivery OTP screen: six segmented code boxes filled from the customer's
+  order screen, a required handover photo, typed failures (wrong code, missing
+  photo, run no longer active) and a retry path. It replaces the bare dialog and
+  still closes the run through `complete_delivery_with_proof`.
+- `public.order_status_events` with its trigger and RLS: every status an order
+  moves through is stamped by the database, so both timelines show real times
+  instead of a guess.
+- First-run "Set your delivery location" screen for customers: detect the
+  current position, drop a pin on the map, or skip and set it later.
+- Full-screen address chooser with an "Address applied" confirmation, reached
+  from the cart's Change action. Saved addresses, current location, map pin and
+  manual form all live in one place now.
+
+### Changed
+- Delivery dashboard and My Deliveries open the shared run screen instead of
+  carrying their own "start" / "delivered" buttons; closing a run now ends in
+  the earnings receipt.
+
 ## [1.0.1] - 2026-12-03
 
 ### Fixed

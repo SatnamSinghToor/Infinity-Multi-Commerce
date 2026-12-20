@@ -28,6 +28,7 @@ import '../services/upi_apps_service.dart';
 import '../utils/checkout_math.dart';
 import '../utils/format.dart';
 import '../widgets/checkout_address_sheets.dart';
+import 'select_address_screen.dart';
 import '../widgets/app_network_image.dart';
 import '../widgets/role_common.dart';
 import '../widgets/cart_action.dart';
@@ -119,9 +120,13 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Future<void> _changeAddress(AuthProvider auth) async {
-    final picked = await showAddressPicker(
+    final picked = await Navigator.push<Address>(
       context,
-      current: _deliveryAddress(auth)?.fullAddress,
+      MaterialPageRoute(
+        builder: (_) => SelectAddressScreen(
+          current: _deliveryAddress(auth)?.fullAddress,
+        ),
+      ),
     );
     if (picked != null && mounted) setState(() => _pickedAddress = picked);
   }

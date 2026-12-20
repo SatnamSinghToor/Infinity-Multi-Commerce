@@ -16,6 +16,7 @@ import '../utils/constants.dart';
 import 'auth/login_screen.dart';
 import 'main_shell.dart';
 import 'onboarding_screen.dart';
+import 'set_delivery_location_screen.dart';
 import 'seller/seller_dashboard_screen.dart';
 import 'delivery/delivery_dashboard_screen.dart';
 import 'admin/admin_dashboard_screen.dart';
@@ -31,6 +32,9 @@ class _RootRouterState extends State<RootRouter> {
   String? _syncedUserId;
 
   bool? _onboardingSeen;
+
+  /// The customer has picked a delivery pin this session (or skipped it).
+  bool _locationChosen = false;
 
   @override
   void initState() {
@@ -55,6 +59,7 @@ class _RootRouterState extends State<RootRouter> {
 
   void _forgetSignedOutUserData() {
     _syncedUserId = null;
+    _locationChosen = false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<CartProvider>().resetLocal();
@@ -146,6 +151,11 @@ class _RootRouterState extends State<RootRouter> {
       case UserRole.admin:
         return const AdminDashboardScreen();
       case UserRole.customer:
+        if (!_locationChosen && auth.address.trim().isEmpty) {
+          return SetDeliveryLocationScreen(
+            onDone: () => setState(() => _locationChosen = true),
+          );
+        }
         return const MainShell();
     }
   }

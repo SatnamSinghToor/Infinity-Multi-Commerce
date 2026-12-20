@@ -36,11 +36,25 @@ void main() {
   });
 
   test('marking delivered splits the order write from the earnings write', () {
-    final src = read('lib/screens/delivery/delivery_orders_screen.dart');
-    expect(src, contains('deliveryOrdersMarkDeliveredFailed'));
-    expect(src, contains('deliveryOrdersFeeNotRecorded'));
+    // The server closes the run; the fee is written afterwards, on its own,
+    // so a failed fee insert never hides a successful delivery.
+    final proof = read('lib/services/delivery_proof_service.dart');
+    expect(proof, contains('DeliveryOtpScreen('));
+    expect(proof, contains('if (verified != true) return null;'));
+    expect(proof, contains('feeRecorded'));
+    expect(proof, contains("from('delivery_earnings')"));
+    expect(proof, contains('Delivery fee not recorded'));
+
+    final verify = read('lib/services/delivery_verification_service.dart');
+    expect(verify, contains("rpc("));
+    expect(verify, contains('complete_delivery_with_proof'));
+    expect(verify, isNot(contains('delivery_earnings')));
+
+    final otp = read('lib/screens/delivery/delivery_otp_screen.dart');
+    expect(otp, contains('Could not complete the delivery'));
+    expect(otp, contains('That code does not match'));
+
     final arb = read('lib/l10n/app_en.arb');
-    expect(arb, contains("Couldn't mark this order delivered"));
     expect(arb, contains('delivery fee could not be recorded'));
     expect(arb, contains('tell the admin'));
   });
