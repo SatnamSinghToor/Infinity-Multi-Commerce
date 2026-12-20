@@ -856,28 +856,39 @@ class _ProductCardState extends State<ProductCard> {
           if (product.rating > 0)
             Row(
               children: [
-                if (widget.richMeta)
-                  ...List.generate(
-                    5,
-                    (_) => Icon(
-                      Icons.star_rounded,
-                      size: dense ? 15 : 17,
-                      color: _starYellow,
-                    ),
-                  )
-                else
-                  ...List.generate(
-                    5,
-                    (index) => Icon(
-                      Iconsax.star_copy,
-                      size: dense ? 14 : 16,
-                      color: (index + 1) <= product.rating
-                          ? _starYellow
-                          : (index + 0.5 <= product.rating
-                                ? _starYellow.withValues(alpha: 0.5)
-                                : const Color(0xFFE3E6EB)),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (widget.richMeta)
+                          ...List.generate(
+                            5,
+                            (_) => Icon(
+                              Icons.star_rounded,
+                              size: dense ? 15 : 17,
+                              color: _starYellow,
+                            ),
+                          )
+                        else
+                          ...List.generate(
+                            5,
+                            (index) => Icon(
+                              Iconsax.star_copy,
+                              size: dense ? 14 : 16,
+                              color: (index + 1) <= product.rating
+                                  ? _starYellow
+                                  : (index + 0.5 <= product.rating
+                                        ? _starYellow.withValues(alpha: 0.5)
+                                        : const Color(0xFFE3E6EB)),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
+                ),
                 const SizedBox(width: 5),
                 Text(
                   product.rating.toStringAsFixed(1),

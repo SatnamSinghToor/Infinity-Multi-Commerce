@@ -75,9 +75,10 @@ void main() {
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final image = await boundary.toImage(pixelRatio: 2);
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      await File(
-        'C:/Users/toor/AppData/Local/Temp/icon_probe.png',
-      ).writeAsBytes(data!.buffer.asUint8List());
+      final out = File(
+        '${Directory.systemTemp.path}/icon_probe.png',
+      );
+      await out.writeAsBytes(data!.buffer.asUint8List());
     });
   });
 }
