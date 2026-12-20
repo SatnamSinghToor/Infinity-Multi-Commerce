@@ -32,6 +32,12 @@ All notable changes to Infinity.
 - Delivery dashboard and My Deliveries open the shared run screen instead of
   carrying their own "start" / "delivered" buttons; closing a run now ends in
   the earnings receipt.
+- Orange is now a light surface everywhere, so everything written on it is
+  white: `AppTokens.onPrimary` / `AppConstants.onPrimaryColor` hold that ink,
+  the color scheme hands it to Material (buttons, FAB, pickers, chips) and the
+  shared button style prints white on orange instead of the body colour. The
+  one place that drew dark initials on an orange avatar, and the chat bubble
+  label, follow the same rule.
 
 ## [1.0.1] - 2026-12-03
 

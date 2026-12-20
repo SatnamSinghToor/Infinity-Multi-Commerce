@@ -137,6 +137,10 @@ class AppTokens extends ThemeExtension<AppTokens> {
   final Color border;
 
   final Color primary;
+
+  /// The ink that sits on [primary]. Orange is a light surface in both themes,
+  /// so anything written on it is white, never the body colour.
+  final Color onPrimary;
   final Color accent;
   final Color danger;
   final Color success;
@@ -150,6 +154,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.textSecondary,
     required this.border,
     required this.primary,
+    required this.onPrimary,
     required this.accent,
     required this.danger,
     required this.success,
@@ -165,6 +170,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     textSecondary: Color(0xFF6E6E6E),
     border: Color(0xFFEBEBEB),
     primary: Color(0xFFFF7A1A),
+    onPrimary: Color(0xFFFFFFFF),
     accent: Color(0xFF879BA5),
     danger: Color(0xFFE53935),
     success: Color(0xFF43A047),
@@ -179,6 +185,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     textSecondary: Color(0xFFA79C90),
     border: Color(0xFF332C28),
     primary: Color(0xFFFFA06B),
+    onPrimary: Color(0xFFFFFFFF),
     accent: Color(0xFFB2C0C7),
     danger: Color(0xFFEF5350),
     success: Color(0xFF66BB6A),
@@ -194,6 +201,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     Color? textSecondary,
     Color? border,
     Color? primary,
+    Color? onPrimary,
     Color? accent,
     Color? danger,
     Color? success,
@@ -207,6 +215,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       textSecondary: textSecondary ?? this.textSecondary,
       border: border ?? this.border,
       primary: primary ?? this.primary,
+      onPrimary: onPrimary ?? this.onPrimary,
       accent: accent ?? this.accent,
       danger: danger ?? this.danger,
       success: success ?? this.success,
@@ -225,6 +234,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       border: Color.lerp(border, other.border, t)!,
       primary: Color.lerp(primary, other.primary, t)!,
+      onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
       danger: Color.lerp(danger, other.danger, t)!,
       success: Color.lerp(success, other.success, t)!,

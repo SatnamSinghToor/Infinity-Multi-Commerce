@@ -8,6 +8,10 @@ class AppConstants {
       'Same-day delivery for everything your home needs';
 
   static const Color primaryColor = Color(0xFFFF7A1A);
+
+  /// Ink on top of [primaryColor]. Orange is a light surface, so text and
+  /// icons on it are always white — one constant, no screen decides otherwise.
+  static const Color onPrimaryColor = Colors.white;
   static const Color accentColor = Color(0xFF879BA5);
   static const Color blackColor = Color(0xFF0B0B0F);
   static const Color backgroundColor = Color(0xFFF7F7F7);
