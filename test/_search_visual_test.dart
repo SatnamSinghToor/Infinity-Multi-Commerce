@@ -200,11 +200,11 @@ const _items = [
   ),
 ];
 
-/// A 1x1 transparent PNG: the preview only needs *an* image, not a photo, so
-/// the test never touches the network or somebody's screenshot folder.
+/// A 16x16 grey PNG: the preview only needs *an* image it can decode, not a
+/// photo, so the test never touches the network or somebody's cache folder.
 const String _samplePng =
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/'
-    'q842iQAAAABJRU5ErkJggg==';
+    'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAGklEQVR42mO4dOnSf0ow'
+    'w6gBowaMGjBcDAAA0dt1LjnB4YEAAAAASUVORK5CYII=';
 
 /// The SDK's Material icon font, when this machine has it. Widget tests do not
 /// load it and the path differs per machine, so it is optional: without it the
