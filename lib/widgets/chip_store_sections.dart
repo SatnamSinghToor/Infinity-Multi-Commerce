@@ -289,8 +289,9 @@ class ChipStoreSections extends StatelessWidget {
                 style: GoogleFonts.playfairDisplay(
                   fontSize: 22,
                   fontStyle: FontStyle.italic,
-
-                  fontWeight: FontWeight.w600,
+                  // Only Bold and BoldItalic are bundled for this face, so the
+                  // one w700 in the app stays here on purpose.
+                  fontWeight: FontWeight.w700,
                   color: theme.accent,
                 ),
               ),
