@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Author: SatnamSinghToor (ਲਲੋਦਾ) | Created UTC: 2026-12-19T11:20:09Z | Description: Platform configuration for android/app/src/main/res/values/ic_launcher_background.xml. -->
+
+<resources>
+
+    <color name="ic_launcher_background">#FC7103</color>
+</resources>

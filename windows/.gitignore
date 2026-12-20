@@ -1,0 +1,19 @@
+# Author: SatnamSinghToor (ਲਲੋਦਾ) | Created UTC: 2026-12-19T11:20:09Z | Description: Platform configuration for windows/.gitignore.
+
+flutter/ephemeral/
+
+
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+
+x64/
+x86/
+
+
+
+*.[Cc]ache
+
+!*.[Cc]ache/

@@ -1,0 +1,34 @@
+// Author: SatnamSinghToor (ਲਲੋਦਾ) | Created UTC: 2026-12-19T11:20:09Z | Description: Platform configuration for android/build.gradle.
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+
+
+
+
+    repositories.metaClass.jcenter = { -> mavenCentral() }
+
+
+
+
+
+    configurations.all {
+        exclude group: 'com.google.firebase', module: 'firebase-iid'
+    }
+}
+
+rootProject.buildDir = "../build"
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+subprojects {
+    project.evaluationDependsOn(":app")
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}

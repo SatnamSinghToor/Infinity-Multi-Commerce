@@ -1,0 +1,12 @@
+# Author: SatnamSinghToor (ਲਲੋਦਾ) | Created UTC: 2026-12-19T11:20:09Z | Description: Source or configuration for l10n.
+
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+
+
+
+output-dir: lib/l10n
+
+
+nullable-getter: false

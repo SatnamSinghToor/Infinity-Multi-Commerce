@@ -1,0 +1,32 @@
+# Author: SatnamSinghToor (ਲਲੋਦਾ) | Created UTC: 2026-12-19T11:20:09Z | Description: Source or configuration for config.
+
+project_id = "rtceqrzicxrxaajfrerl"
+
+[functions.generate-product-description]
+verify_jwt = true
+
+[functions.send-push]
+
+verify_jwt = false
+
+[functions.create-razorpay-order]
+
+verify_jwt = false
+
+[functions.claim-razorpay-payment]
+verify_jwt = true
+
+[functions.razorpay-webhook]
+
+verify_jwt = false
+
+[functions.verify-razorpay-payment]
+verify_jwt = true
+
+[functions.phone-login]
+
+verify_jwt = false
+
+[functions.admin-delete-user]
+
+verify_jwt = false

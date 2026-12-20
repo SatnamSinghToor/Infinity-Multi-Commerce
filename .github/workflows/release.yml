@@ -1,0 +1,416 @@
+# Author: SatnamSinghToor (ਲਲੋਦਾ) | Created UTC: 2026-12-19T11:20:09Z | Description: Source or configuration for release.
+
+name: Release
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, e.g. 1.0.0 (tag v1.0.0 is created)'
+        required: true
+        type: string
+      prerelease:
+        description: 'Mark as a pre-release'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: '3.47.0'
+
+
+  GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID || '245791582484-vjfe40uas7rs1sk0953tvri5gc26ds72.apps.googleusercontent.com' }}
+
+jobs:
+
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+    steps:
+      - id: v
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            tag="${GITHUB_REF#refs/tags/}"
+          else
+            tag="v${{ inputs.version }}"
+            tag="v${tag#v}"
+          fi
+          version="${tag#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+].*)?$ ]]; then
+            echo "::error::'$version' is not a semantic version (expected e.g. 1.0.0)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Releasing $tag (build ${{ github.run_number }})"
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: version
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+
+
+      - name: Free disk space
+        shell: bash
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk \
+            /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules 2>/dev/null || true
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          df -h / | tail -1
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Sign with the release keystore, when the secrets are set
+        shell: bash
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: this APK/AAB is DEBUG-signed and cannot go to Play."
+            echo "signed=debug" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/duggu-release.jks
+          cat > android/key.properties <<EOF
+          storePassword=$ANDROID_STORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=duggu-release.jks
+          EOF
+          echo "signed=release" >> "$GITHUB_ENV"
+
+      - name: Build APK and App Bundle
+        shell: bash
+        run: |
+          set -o pipefail
+          common=(--release
+            --build-name=${{ needs.version.outputs.version }}
+            --build-number=${{ github.run_number }}
+            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID")
+          flutter build apk "${common[@]}" 2>&1 | tee apk-build.txt
+          flutter build appbundle "${common[@]}" 2>&1 | tee aab-build.txt
+
+      - name: Publish the Gradle failure
+        if: failure()
+        shell: bash
+        run: |
+          set +o pipefail
+          cat apk-build.txt aab-build.txt 2>/dev/null |
+            sed -n '/What went wrong/,/^\* Try/p' | head -40 |
+            while IFS= read -r line; do echo "::error::${line}"; done
+
+      - name: Name the artefacts
+        shell: bash
+        run: |
+          v=${{ needs.version.outputs.version }}
+          mkdir -p out
+          cp build/app/outputs/flutter-apk/app-release.apk "out/infinity-$v-android.apk"
+          cp build/app/outputs/bundle/release/app-release.aab "out/infinity-$v-android.aab"
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: out/*
+          if-no-files-found: error
+
+  ios:
+    name: iOS
+    runs-on: macos-latest
+    timeout-minutes: 60
+    needs: version
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - run: flutter pub get
+
+
+
+
+      - name: Build iOS (release, no codesign)
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter build ios --release --no-codesign \
+            --build-name=${{ needs.version.outputs.version }} \
+            --build-number=${{ github.run_number }} \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID" \
+            2>&1 | tee ios-build.txt
+
+      - name: Publish the Xcode failure
+        if: failure()
+        shell: bash
+        run: |
+          set +o pipefail
+          grep -E "error:|Error" ios-build.txt | head -40 |
+            while IFS= read -r line; do echo "::error::IOS ${line}"; done
+
+      - name: Package the unsigned IPA
+        shell: bash
+        run: |
+          v=${{ needs.version.outputs.version }}
+          mkdir -p Payload out
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr "out/infinity-$v-ios-unsigned.ipa" Payload
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: out/*
+          if-no-files-found: error
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    needs: version
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build Windows (release)
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter config --enable-windows-desktop
+          flutter build windows --release \
+            --build-name=${{ needs.version.outputs.version }} \
+            --build-number=${{ github.run_number }} \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID" \
+            2>&1 | tee windows-build.txt
+
+      - name: Publish the build failure
+        if: failure()
+        shell: bash
+        run: |
+          set +o pipefail
+          grep -iE "error" windows-build.txt | head -40 |
+            while IFS= read -r line; do echo "::error::WIN ${line}"; done
+
+
+
+      - name: Zip the portable build
+        shell: pwsh
+        run: |
+          $v = "${{ needs.version.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          $release = Get-ChildItem -Directory -Recurse build/windows |
+            Where-Object { $_.FullName -match 'runner[\\/]Release$' } |
+            Select-Object -First 1
+          if (-not $release) { throw "No runner/Release folder under build/windows" }
+          Compress-Archive -Path "$($release.FullName)\*" -DestinationPath "out/infinity-$v-windows-x64.zip" -Force
+          Get-ChildItem out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: out/*
+          if-no-files-found: error
+
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: version
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build Web (release)
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter build web --release \
+            --build-name=${{ needs.version.outputs.version }} \
+            --build-number=${{ github.run_number }} \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID" \
+            2>&1 | tee web-build.txt
+
+      - name: Publish the build failure
+        if: failure()
+        shell: bash
+        run: |
+          set +o pipefail
+          grep -iE "error" web-build.txt | head -40 |
+            while IFS= read -r line; do echo "::error::WEB ${line}"; done
+
+      - name: Zip the bundle
+        shell: bash
+        run: |
+          v=${{ needs.version.outputs.version }}
+          mkdir -p out
+          (cd build/web && zip -qr "../../out/infinity-$v-web.zip" .)
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs: [version, android, ios, windows, web]
+
+
+    if: always() && needs.version.result == 'success' && contains(needs.*.result, 'success')
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Write the release notes
+        shell: bash
+        run: |
+          tag=${{ needs.version.outputs.tag }}
+          v=${{ needs.version.outputs.version }}
+          status() { case "$1" in success) echo "✅";; *) echo "❌ ($1)";; esac; }
+          {
+            echo "## Infinity $v (build ${{ github.run_number }})"
+            echo
+            echo "| Platform | Status | File |"
+            echo "|---|---|---|"
+            echo "| Android APK | $(status '${{ needs.android.result }}') | \`infinity-$v-android.apk\` |"
+            echo "| Android App Bundle (Play) | $(status '${{ needs.android.result }}') | \`infinity-$v-android.aab\` |"
+            echo "| iOS (unsigned) | $(status '${{ needs.ios.result }}') | \`infinity-$v-ios-unsigned.ipa\` |"
+            echo "| Windows x64 (portable) | $(status '${{ needs.windows.result }}') | \`infinity-$v-windows-x64.zip\` |"
+            echo "| Web | $(status '${{ needs.web.result }}') | \`infinity-$v-web.zip\` |"
+            echo
+            echo "### Installing"
+            echo "- **Android**: download the APK and open it (allow installs from this source). The AAB is for the Play Console."
+            echo "- **iOS**: the IPA is built without a signature; re-sign and install with Xcode, AltStore or Sideloadly, or distribute through an MDM. TestFlight needs an Apple certificate, which this repository does not hold."
+            echo "- **Windows**: unzip anywhere and run \`infinity.exe\`. SmartScreen will warn because the build is not code-signed."
+            echo "- **Web**: unzip and serve the folder from the root of any static host (\`python3 -m http.server\` works for a local look)."
+            echo
+            prev=$(git describe --tags --abbrev=0 "$tag^" 2>/dev/null || git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+            if [ -n "$prev" ]; then
+              echo "### Changes since $prev"
+              git log --no-merges --max-count=60 --pretty='- %s' "$prev..HEAD"
+            else
+              echo "### Changes"
+              git log --no-merges --max-count=40 --pretty='- %s' HEAD
+            fi
+          } > notes.md
+          cat notes.md
+
+      - name: Create or update the release
+        shell: bash
+        run: |
+          tag=${{ needs.version.outputs.tag }}
+          v=${{ needs.version.outputs.version }}
+          args=(--title "Infinity $v" --notes-file notes.md --target "$GITHUB_SHA")
+          if [ "${{ inputs.prerelease }}" = "true" ]; then args+=(--prerelease); fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+
+
+
+            gh release edit "$tag" --title "Infinity $v" --notes-file notes.md --draft=false
+          else
+            gh release create "$tag" "${args[@]}"
+          fi
+          shopt -s nullglob
+          files=(dist/*/*)
+          echo "Uploading ${#files[@]} files:"
+          ls -la dist/*/
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::error::no build artifacts were downloaded"
+            exit 1
+          fi
+
+
+
+          for f in "${files[@]}"; do
+            for attempt in 1 2 3 4 5; do
+              if gh release upload "$tag" "$f" --clobber; then
+                break
+              fi
+              if [ "$attempt" -eq 5 ]; then
+                echo "::error::could not upload $f after 5 attempts"
+                exit 1
+              fi
+              echo "upload of $f failed (attempt $attempt), retrying"
+              sleep $((attempt * 10))
+            done
+          done
+          gh release view "$tag" --json url,assets --jq '.url, (.assets[] | "  \(.name)  \(.size) bytes")'

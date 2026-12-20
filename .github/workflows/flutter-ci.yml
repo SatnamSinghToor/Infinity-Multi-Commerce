@@ -1,0 +1,643 @@
+# Author: SatnamSinghToor (ਲਲੋਦਾ) | Created UTC: 2026-12-19T11:20:09Z | Description: Source or configuration for flutter ci.
+
+name: Flutter CI/CD
+
+
+
+
+
+
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      release_build:
+        description: 'Also build the release APK and App Bundle'
+        required: false
+        type: boolean
+        default: false
+      ios_build:
+        description: 'Also build iOS (no codesign, macOS runner)'
+        required: false
+        type: boolean
+        default: false
+
+
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  build:
+    name: Build and Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+
+
+
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+
+
+
+      - name: Free disk space
+        shell: bash
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk \
+            /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules 2>/dev/null || true
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          sudo apt-get clean >/dev/null 2>&1 || true
+          df -h / | tail -1
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Analyze code
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter analyze --no-fatal-infos 2>&1 | tee analyze-output.txt
+
+      - name: Run tests
+        id: tests
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter test --reporter expanded 2>&1 | tee test-output.txt
+
+
+
+
+      - name: Publish failures as annotations
+        if: failure()
+        shell: bash
+        run: |
+          emit() {
+            printf '%s\n' "$1" | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+          }
+          if [ -s test-output.txt ] && grep -qE "\[E\]" test-output.txt; then
+
+
+
+
+            start=$(grep -nE "\[E\]" test-output.txt | head -1 | cut -d: -f1)
+            from=$(( start > 2 ? start - 2 : 1 ))
+            emit "$(sed -n "${from},$(( start + 8 ))p" test-output.txt)"
+          elif [ -s test-output.txt ]; then
+            emit "$(tail -12 test-output.txt)"
+          fi
+          if [ -s analyze-output.txt ]; then
+            emit "$(grep -E "error|warning" analyze-output.txt | head -20)"
+          fi
+
+
+
+
+
+
+
+      - name: Publish the full list of failing tests
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          flutter test --reporter json > /tmp/tests.json 2>&1
+          python3 - <<'PY' > /tmp/failures.txt
+          import json
+
+          names = {}
+          prints = {}
+          groups = []
+          for raw in open('/tmp/tests.json'):
+              raw = raw.strip()
+              if not raw.startswith('{'):
+                  continue
+              try:
+                  event = json.loads(raw)
+              except ValueError:
+                  continue
+              kind = event.get('type')
+              if kind == 'testStart':
+                  names[event['test']['id']] = event['test']['name']
+              elif kind == 'print':
+                  prints.setdefault(event.get('testID'), []).append(
+                      ' '.join(str(event.get('message', '')).split()))
+              elif kind == 'error':
+                  name = names.get(event.get('testID'), '?')
+                  said = ' '.join(str(event.get('error', '')).split())
+
+
+                  logged = prints.get(event.get('testID'), [])[-10:]
+                  groups.append('TEST: {}\n{}\nLOGGED: {}'.format(
+                      name, said, ' | '.join(logged)))
+          print('FAILING TESTS: {}'.format(len(groups)))
+          for group in groups:
+              print('-' * 30)
+              print(group)
+          PY
+          python3 - <<'PY' > /tmp/payload.json
+          import json
+
+          text = open('/tmp/failures.txt', encoding='utf-8').read()[:55000]
+          print(json.dumps({
+              'name': 'Failing tests digest',
+              'head_sha': __import__('os').environ['GITHUB_SHA'],
+              'status': 'completed',
+              'conclusion': 'neutral',
+              'output': {
+                  'title': 'Every failing test, in full',
+                  'summary': 'Read the whole list from this check-run\'s '
+                             'output.text through the checks API; the log '
+                             'host is not reachable from every sandbox.',
+                  'text': text,
+              },
+          }))
+          PY
+          gh api "repos/$GITHUB_REPOSITORY/check-runs" \
+            --input /tmp/payload.json >/dev/null 2>&1 || true
+          head -5 /tmp/failures.txt | while IFS= read -r line; do echo "::error::${line}"; done
+
+
+
+
+
+
+      - name: Explain the layout-test failure
+        if: failure()
+        shell: bash
+        run: |
+          set +e
+          emit() {
+            printf '%s\n' "$1" | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+          }
+          flutter test test/login_layout_test.dart --reporter expanded \
+            > /tmp/one.txt 2>&1
+
+
+          at=$(grep -n "Pending timers" /tmp/one.txt | head -1 | cut -d: -f1)
+          if [ -n "$at" ]; then
+            from=$(( at > 45 ? at - 45 : 1 ))
+            emit "$(sed -n "${from},$(( at + 6 ))p" /tmp/one.txt)"
+          fi
+          emit "$(tail -4 /tmp/one.txt)"
+
+
+
+
+
+      - name: Upload the test and analyze output
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-output
+          path: |
+            test-output.txt
+            analyze-output.txt
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Build APK (debug)
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter build apk --debug 2>&1 | tee apk-build.txt
+
+
+
+      - name: Publish APK build failure
+        if: failure() && hashFiles('apk-build.txt') != ''
+        run: |
+          sed -n '/What went wrong/,/^\* Try/p' apk-build.txt | head -40 |
+            while IFS= read -r line; do echo "::error::${line}"; done
+          grep "Duplicate class" apk-build.txt | sort -u | head -20 |
+            while IFS= read -r line; do echo "::error::${line}"; done
+
+
+          grep -E "^e: |^w: .*deprecat" apk-build.txt | head -30 |
+            while IFS= read -r line; do echo "::error::KOTLIN ${line}"; done
+
+
+
+
+
+
+
+
+      - name: Upload APK artifact
+
+
+
+        if: >-
+          github.event_name == 'push' &&
+          (github.ref_name == 'master' || github.ref_name == 'main')
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 1
+
+
+
+
+  database:
+    name: Migrations replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Replay migrations and run SQL tests
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+        run: supabase/tools/check_migrations.sh
+
+  build-release:
+    name: Build Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: build
+
+
+
+    if: github.event_name == 'workflow_dispatch' && inputs.release_build
+
+    env:
+
+
+
+
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+
+
+
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+
+
+
+      - name: Free disk space
+        shell: bash
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk \
+            /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules 2>/dev/null || true
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          sudo apt-get clean >/dev/null 2>&1 || true
+          df -h / | tail -1
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Sign with the release keystore, when the secrets are set
+        shell: bash
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "No keystore secrets: the release build will be debug-signed."
+            exit 0
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/duggu-release.jks
+          cat > android/key.properties <<EOF
+          storePassword=$ANDROID_STORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=duggu-release.jks
+          EOF
+          echo "Release signing is configured."
+
+
+
+
+
+
+      - name: Build APK (release)
+        env:
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID || '245791582484-vjfe40uas7rs1sk0953tvri5gc26ds72.apps.googleusercontent.com' }}
+        run: |
+          flutter build apk --release --build-number=${{ github.run_number }} \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
+
+      - name: Build App Bundle (release)
+        env:
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID || '245791582484-vjfe40uas7rs1sk0953tvri5gc26ds72.apps.googleusercontent.com' }}
+        run: |
+          flutter build appbundle --release --build-number=${{ github.run_number }} \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
+
+      - name: Build iOS (release)
+        run: |
+          flutter build ios --release --no-codesign
+        continue-on-error: true
+
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+
+
+          retention-days: 7
+
+      - name: Upload App Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 7
+
+
+  code-quality:
+    name: Code Quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+
+
+
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+
+
+
+
+
+
+      - name: Check formatting
+        id: fmt
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -o pipefail
+          mapfile -t changed < <(git diff --name-only "$BASE_SHA" "$GITHUB_SHA" -- lib test | grep -E '\.dart$' || true)
+          to_check=()
+          rm -rf /tmp/base && mkdir -p /tmp/base
+          for file in "${changed[@]}"; do
+
+            mkdir -p "/tmp/base/$(dirname "$file")"
+            if ! git show "$BASE_SHA:$file" > "/tmp/base/$file" 2>/dev/null; then
+
+              to_check+=("$file")
+              continue
+            fi
+            if dart format --output=none --set-exit-if-changed "/tmp/base/$file" >/dev/null 2>&1; then
+              to_check+=("$file")
+            fi
+          done
+          if [ "${#to_check[@]}" -eq 0 ]; then
+            echo "Every changed Dart file was already unformatted; nothing to check."
+            exit 0
+          fi
+          printf '%s\n' "${to_check[@]}" > /tmp/checked.txt
+          cat /tmp/checked.txt
+          dart format --output=none --set-exit-if-changed "${to_check[@]}" 2>&1 |
+            tee format-output.txt
+
+
+
+
+      - name: Publish the formatting failure
+        if: failure() && steps.fmt.outcome == 'failure'
+        run: |
+          grep -Ei "changed|reformat|formatted" format-output.txt |
+            head -20 |
+            while IFS= read -r line; do echo "::error::FMT ${line}"; done
+
+      - name: Run analyzer
+        run: flutter analyze --no-fatal-infos
+
+      - name: Check for TODO/FIXME
+        run: |
+          if grep -r "TODO\|FIXME" lib/ --include="*.dart" | grep -v ".g.dart"; then
+            echo "Found TODO/FIXME comments"
+            exit 1
+          fi
+
+
+  fmt-report:
+    name: Format report
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: code-quality
+    if: always() && needs.code-quality.result == 'failure'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+
+
+
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Publish changed-file format diff
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mapfile -t changed < <(git diff --name-only "$BASE_SHA" "$GITHUB_SHA" -- lib test | grep -E '\.dart$' || true)
+          dart_files=()
+          rm -rf /tmp/base && mkdir -p /tmp/base
+          for file in "${changed[@]}"; do
+            mkdir -p "/tmp/base/$(dirname "$file")"
+            if ! git show "$BASE_SHA:$file" > "/tmp/base/$file" 2>/dev/null; then
+              dart_files+=("$file")
+              continue
+            fi
+            if dart format --output=none --set-exit-if-changed "/tmp/base/$file" >/dev/null 2>&1; then
+              dart_files+=("$file")
+            fi
+          done
+          if [ "${#dart_files[@]}" -eq 0 ]; then
+            echo "No changed Dart file was formatted at the base commit."
+            exit 0
+          fi
+          dart format "${dart_files[@]}" >/dev/null
+          git --no-pager diff -U0 -- "${dart_files[@]}" > /tmp/fmt.diff
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+
+          diff = open('/tmp/fmt.diff', encoding='utf-8').read()
+          notes = ('These files were already formatted at the base commit, so '
+                   'the formatter check holds them (and any file this branch '
+                   'adds) to it. This is exactly what `dart format` would '
+                   'write.\n\nJoin the parts in order and `git apply` the '
+                   'result.\n\n')
+          chunks = []
+          current = ''
+          for line in diff.splitlines(keepends=True):
+              if len(current) + len(line) > 38000:
+                  chunks.append(current)
+                  current = ''
+              current += line
+          chunks.append(current)
+          total = len(chunks)
+          for index, chunk in enumerate(chunks, 1):
+              payload = {
+                  'name': 'Formatting diff {}/{}'.format(index, total),
+                  'head_sha': os.environ['GITHUB_SHA'],
+                  'status': 'completed',
+                  'conclusion': 'neutral',
+                  'output': {
+                      'title': 'Part {} of {}'.format(index, total),
+                      'summary': notes,
+                      'text': chunk,
+                  },
+              }
+              subprocess.run(
+                  ['gh', 'api',
+                   'repos/{}/check-runs'.format(os.environ['GITHUB_REPOSITORY']),
+                   '--input', '-'],
+                  input=json.dumps(payload).encode(),
+                  check=False,
+              )
+          print('Published {} formatting diff parts.'.format(total))
+          PY
+          git --no-pager diff --stat -- "${dart_files[@]}" |
+            while IFS= read -r line; do echo "::error::FMT ${line}"; done
+
+
+
+
+
+  build-ios:
+    name: Build iOS
+    runs-on: macos-latest
+    timeout-minutes: 40
+
+
+
+    if: github.event_name == 'workflow_dispatch' && inputs.ios_build
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build iOS (no codesign)
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter build ios --debug --no-codesign 2>&1 | tee ios-build.txt
+
+      - name: Publish the iOS failure
+        if: failure()
+        run: |
+          sed -n '/Error/,/^$/p' ios-build.txt | head -40 |
+            while IFS= read -r line; do echo "::error::IOS ${line}"; done

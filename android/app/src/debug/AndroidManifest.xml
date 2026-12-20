@@ -1,0 +1,9 @@
+<!-- Author: SatnamSinghToor (ਲਲੋਦਾ) | Created UTC: 2026-12-19T11:20:09Z | Description: Platform configuration for android/app/src/debug/AndroidManifest.xml. -->
+
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+
+
+
+    <uses-permission android:name="android.permission.INTERNET"/>
+</manifest>
