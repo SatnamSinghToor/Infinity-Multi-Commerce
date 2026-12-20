@@ -10,7 +10,6 @@ import '../models/address.dart';
 import '../providers/auth_provider.dart';
 import '../services/device_location_service.dart';
 import '../services/geocoding_service.dart';
-import '../utils/constants.dart';
 import '../utils/tokens.dart';
 import '../widgets/gradient_app_bar.dart';
 import '../widgets/pressable.dart';
@@ -226,11 +225,7 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
     );
   }
 
-  Widget _chooser(
-    AppTokens tokens,
-    AppLocalizations l10n,
-    AuthProvider auth,
-  ) {
+  Widget _chooser(AppTokens tokens, AppLocalizations l10n, AuthProvider auth) {
     final saved = auth.addresses;
     final current = widget.current?.trim();
     return ListView(
@@ -345,8 +340,7 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                     color: tokens.card,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color:
-                          address.fullAddress.trim() == current
+                      color: address.fullAddress.trim() == current
                           ? tokens.primary
                           : tokens.border,
                     ),
@@ -638,10 +632,7 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                   ].where((part) => part.isNotEmpty).join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: tokens.textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 12.5, color: tokens.textSecondary),
                 ),
               ],
             ],

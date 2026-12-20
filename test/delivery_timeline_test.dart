@@ -24,14 +24,11 @@ void main() {
       'out_for_delivery',
       'delivered',
     ]);
-    expect(steps.map((step) => step.done), [
-      true,
-      true,
-      true,
-      true,
-      false,
-    ]);
-    expect(steps.where((step) => step.current).single.status, 'out_for_delivery');
+    expect(steps.map((step) => step.done), [true, true, true, true, false]);
+    expect(
+      steps.where((step) => step.current).single.status,
+      'out_for_delivery',
+    );
     expect(steps.last.pending, isTrue);
   });
 
@@ -56,19 +53,17 @@ void main() {
       events: {'ready_for_pickup': readyAt},
     );
 
-    final ready = steps.firstWhere(
-      (step) => step.status == 'ready_for_pickup',
-    );
+    final ready = steps.firstWhere((step) => step.status == 'ready_for_pickup');
     expect(ready.at, readyAt);
     expect(ready.current, isTrue);
-    expect(
-      steps.firstWhere((step) => step.status == 'preparing').at,
-      isNull,
-    );
+    expect(steps.firstWhere((step) => step.status == 'preparing').at, isNull);
   });
 
   test('a cancelled run is one honest row, not a fake journey', () {
-    final steps = DeliveryTimeline.build(status: 'CANCELLED', createdAt: placed);
+    final steps = DeliveryTimeline.build(
+      status: 'CANCELLED',
+      createdAt: placed,
+    );
 
     expect(steps, hasLength(1));
     expect(steps.single.cancelled, isTrue);

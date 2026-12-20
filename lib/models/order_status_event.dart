@@ -16,7 +16,9 @@ class OrderStatusEvent {
   }
 
   /// The first moment each status was reached, keyed by status.
-  static Map<String, DateTime> timesByStatus(Iterable<OrderStatusEvent> events) {
+  static Map<String, DateTime> timesByStatus(
+    Iterable<OrderStatusEvent> events,
+  ) {
     final out = <String, DateTime>{};
     for (final event in events) {
       final at = event.at;

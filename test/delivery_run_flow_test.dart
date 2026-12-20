@@ -10,7 +10,8 @@ void main() {
   test('a rider closes a run with the customer\'s code, never on a tap', () {
     final otp = read('lib/screens/delivery/delivery_otp_screen.dart');
     expect(otp, contains('DeliveryVerificationService.submit('));
-    expect(otp, contains('_photo == null'));
+    expect(otp, contains('_photo != null'));
+    expect(otp, contains('if (photo == null)'));
     expect(otp, contains('Take the handover photo'));
     expect(otp, contains('Navigator.pop(context, true)'));
 
@@ -41,18 +42,28 @@ void main() {
   });
 
   test('the earnings screen shows what was credited on the run', () {
-    final screen = read('lib/screens/delivery/delivery_earnings_credited_screen.dart');
+    final screen = read(
+      'lib/screens/delivery/delivery_earnings_credited_screen.dart',
+    );
     expect(screen, contains('formatRupees(receipt.credited)'));
     expect(screen, contains('DeliveryEarningsScreen()'));
     expect(screen, contains('receipt.hasCash'));
 
-    final dashboard = read('lib/screens/delivery/delivery_dashboard_screen.dart');
+    final dashboard = read(
+      'lib/screens/delivery/delivery_dashboard_screen.dart',
+    );
     expect(dashboard, contains('DeliveryRunScreen(orderId: id)'));
-    expect(dashboard, contains('DeliveryEarningsCreditedScreen(receipt: receipt)'));
+    expect(
+      dashboard,
+      contains('DeliveryEarningsCreditedScreen(receipt: receipt)'),
+    );
 
     final orders = read('lib/screens/delivery/delivery_orders_screen.dart');
     expect(orders, contains('DeliveryRunScreen(orderId: id)'));
-    expect(orders, contains('DeliveryEarningsCreditedScreen(receipt: receipt)'));
+    expect(
+      orders,
+      contains('DeliveryEarningsCreditedScreen(receipt: receipt)'),
+    );
     expect(orders, isNot(contains('_markDelivered')));
   });
 
@@ -60,7 +71,10 @@ void main() {
     const path = 'supabase/migrations/20261220120000_order_status_events.sql';
     final sql = read(path);
 
-    expect(sql, contains('create table if not exists public.order_status_events'));
+    expect(
+      sql,
+      contains('create table if not exists public.order_status_events'),
+    );
     expect(sql, contains('enable row level security'));
     expect(sql, contains('grant select on public.order_status_events'));
     expect(sql, contains('create policy order_status_events_read'));

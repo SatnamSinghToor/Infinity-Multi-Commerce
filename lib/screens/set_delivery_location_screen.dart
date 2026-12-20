@@ -9,7 +9,6 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/device_location_service.dart';
 import '../services/geocoding_service.dart';
-import '../utils/constants.dart';
 import '../utils/tokens.dart';
 import '../widgets/pressable.dart';
 import 'seller/store_location_picker_screen.dart';

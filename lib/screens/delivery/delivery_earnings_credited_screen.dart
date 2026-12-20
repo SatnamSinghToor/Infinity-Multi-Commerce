@@ -5,7 +5,6 @@ import 'package:infinity/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/delivery_run_receipt.dart';
-import '../../utils/constants.dart';
 import '../../utils/delivery_timeline.dart';
 import '../../utils/format.dart';
 import '../../utils/tokens.dart';
@@ -142,12 +141,7 @@ class DeliveryEarningsCreditedScreen extends StatelessWidget {
                     color: tokens.primary,
                   ),
                 Divider(color: tokens.border, height: 20),
-                _line(
-                  tokens,
-                  'Order',
-                  '#${receipt.shortId}',
-                  muted: true,
-                ),
+                _line(tokens, 'Order', '#${receipt.shortId}', muted: true),
                 _line(
                   tokens,
                   'Closed at',
@@ -255,7 +249,8 @@ class DeliveryEarningsCreditedScreen extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: muted ? FontWeight.w500 : FontWeight.w600,
-              color: color ?? (muted ? tokens.textSecondary : tokens.textPrimary),
+              color:
+                  color ?? (muted ? tokens.textSecondary : tokens.textPrimary),
             ),
           ),
         ],

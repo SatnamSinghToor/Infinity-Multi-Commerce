@@ -10,7 +10,6 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../services/delivery_verification_service.dart';
-import '../../utils/constants.dart';
 import '../../utils/format.dart';
 import '../../utils/launch_actions.dart';
 import '../../utils/tokens.dart';
@@ -563,10 +562,7 @@ class _DeliveryOtpScreenState extends State<DeliveryOtpScreen> {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: tokens.danger.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -601,7 +597,9 @@ class _DeliveryOtpScreenState extends State<DeliveryOtpScreen> {
                         )
                       : const Icon(Iconsax.camera_copy, size: 18),
                   label: Text(
-                    _takingPhoto ? 'Opening camera…' : 'Take the handover photo',
+                    _takingPhoto
+                        ? 'Opening camera…'
+                        : 'Take the handover photo',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

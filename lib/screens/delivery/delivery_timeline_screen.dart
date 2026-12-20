@@ -163,11 +163,7 @@ class _DeliveryTimelineScreenState extends State<DeliveryTimelineScreen> {
                 child: Column(
                   children: [
                     for (var i = 0; i < steps.length; i++)
-                      _stepRow(
-                        tokens,
-                        steps[i],
-                        last: i == steps.length - 1,
-                      ),
+                      _stepRow(tokens, steps[i], last: i == steps.length - 1),
                   ],
                 ),
               ),
@@ -237,10 +233,7 @@ class _DeliveryTimelineScreenState extends State<DeliveryTimelineScreen> {
                   'Order #$_shortId · ${DeliveryTimeline.day(_createdAt)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: tokens.textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 12, color: tokens.textSecondary),
                 ),
               ],
             ),
@@ -250,7 +243,9 @@ class _DeliveryTimelineScreenState extends State<DeliveryTimelineScreen> {
     );
   }
 
-  Widget _stepRow(AppTokens tokens, DeliveryTimelineStep step, {
+  Widget _stepRow(
+    AppTokens tokens,
+    DeliveryTimelineStep step, {
     required bool last,
   }) {
     final color = step.pending
@@ -290,7 +285,9 @@ class _DeliveryTimelineScreenState extends State<DeliveryTimelineScreen> {
                     child: Container(
                       width: 2,
                       margin: const EdgeInsets.symmetric(vertical: 3),
-                      color: step.done ? color.withValues(alpha: 0.35) : tokens.border,
+                      color: step.done
+                          ? color.withValues(alpha: 0.35)
+                          : tokens.border,
                     ),
                   ),
               ],

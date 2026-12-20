@@ -116,8 +116,7 @@ class _DeliveryRunScreenState extends State<DeliveryRunScreen> {
 
   bool get _isCod => (_order?['payment_method'] as String? ?? '') == 'cod';
 
-  double get _total =>
-      (_order?['total_amount'] as num?)?.toDouble() ?? 0;
+  double get _total => (_order?['total_amount'] as num?)?.toDouble() ?? 0;
 
   double get _fee => (_order?['delivery_fee'] as num?)?.toDouble() ?? 0;
 
@@ -359,11 +358,7 @@ class _DeliveryRunScreenState extends State<DeliveryRunScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Iconsax.money_3_copy,
-                    size: 15,
-                    color: tokens.primary,
-                  ),
+                  Icon(Iconsax.money_3_copy, size: 15, color: tokens.primary),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
@@ -403,10 +398,7 @@ class _DeliveryRunScreenState extends State<DeliveryRunScreen> {
 
   Widget _statusChip(AppTokens tokens, AppLocalizations l10n) {
     final (label, color) = switch (_status) {
-      'ready_for_pickup' => (
-        l10n.deliveryOrdersReadyForPickup,
-        tokens.primary,
-      ),
+      'ready_for_pickup' => (l10n.deliveryOrdersReadyForPickup, tokens.primary),
       'out_for_delivery' => (l10n.deliveryDashOutForDelivery, tokens.accent),
       'delivered' => (l10n.deliveryDashDeliveredLegend, tokens.success),
       'cancelled' => ('Cancelled', tokens.danger),
