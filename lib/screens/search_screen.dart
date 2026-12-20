@@ -5,6 +5,8 @@ import 'dart:async';
 import 'package:infinity/l10n/app_localizations.dart';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -18,9 +20,12 @@ import '../utils/constants.dart';
 import '../utils/search_match.dart';
 import '../widgets/voice_search_sheet.dart';
 import '../widgets/gradient_app_bar.dart';
+import '../widgets/listing_common.dart';
 import '../widgets/product_card.dart';
 import '../widgets/product_grid_skeleton.dart';
 import '../widgets/role_common.dart';
+import '../widgets/search_browse_rails.dart';
+import '../widgets/voice_search_button.dart';
 import 'product_detail_screen.dart';
 import '../widgets/pressable.dart';
 
@@ -40,10 +45,18 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
+  static const Color _creamTop = Color(0xFFFDF8EA);
+  static const Color _creamBottom = Color(0xFFFBF1DC);
+  static const Color _hairLine = Color(0xFFF0E7D3);
+
   final _controller = TextEditingController();
   final _scroll = ScrollController();
 
   String _query = '';
+
+  /// False while the screen shows the browse rails, true once the keyboard
+  /// and the text field are in use.
+  bool _fieldMode = false;
 
   bool _readingPhoto = false;
 
@@ -70,10 +83,12 @@ class _SearchScreenState extends State<SearchScreen> {
       _terms = List.of(widget.initialTerms);
       _query = _terms.join(', ');
       _controller.text = _query;
+      _fieldMode = true;
       _scheduleSearch(immediate: true);
     }
     final source = widget.photoSource;
     if (source != null) {
+      _fieldMode = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _photoSearch(source));
     }
     SearchHistory.load().then((terms) {
@@ -197,11 +212,27 @@ class _SearchScreenState extends State<SearchScreen> {
     FocusScope.of(context).unfocus();
     final result = await showVoiceSearchSheet(context);
     if (result == null || !mounted) return;
+    setState(() => _fieldMode = true);
     if (result.photo) {
       await _photoSearch(result.photoSource!);
     } else {
       _setTerms(result.terms);
     }
+  }
+
+  void _enterField() {
+    FocusScope.of(context).unfocus();
+    setState(() => _fieldMode = true);
+  }
+
+  /// Leaves the text field, or clears it first when something is typed.
+  void _backFromSearch() {
+    if (_searchText.isNotEmpty) {
+      _setQuery('');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _fieldMode = false);
   }
 
   Future<void> _photoSearch(ImageSource source) async {
@@ -321,14 +352,27 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ProductProvider>();
+
+    if (!_fieldMode) return _buildBrowse(context);
+
     final suggestions = _suggestions(provider);
 
     return Scaffold(
       backgroundColor: AppConstants.backgroundColor,
       appBar: GradientAppBar(
+        leading: Pressable(
+          child: IconButton(
+            icon: const Icon(
+              Iconsax.arrow_left_copy,
+              size: 24,
+              color: AppConstants.textPrimaryColor,
+            ),
+            onPressed: _backFromSearch,
+          ),
+        ),
         title: TextField(
           controller: _controller,
-          autofocus: widget.initialTerms.isEmpty && widget.photoSource == null,
+          autofocus: true,
           textInputAction: TextInputAction.search,
           onChanged: (value) {
             setState(() {
@@ -461,6 +505,137 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
               ],
             ),
+    );
+  }
+
+  /// The resting state of search: cream header, product rails and the
+  /// floating cart pill. Tapping search or the mic swaps in the text field.
+  Widget _buildBrowse(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+        systemNavigationBarColor: Colors.white,
+        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarDividerColor: Colors.transparent,
+        systemNavigationBarContrastEnforced: false,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          children: [
+            _buildBrowseHeader(),
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: SearchBrowseRails(bottomPadding: 96 + bottomInset),
+                  ),
+                  Positioned(
+                    left: 14,
+                    right: 14,
+                    bottom: bottomInset + 10,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        const Expanded(child: ViewCartPill()),
+                        const SizedBox(width: 10),
+                        VoiceSearchButton(onTap: _openVoiceSheet),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBrowseHeader() {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [_creamTop, _creamBottom],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        14,
+        MediaQuery.paddingOf(context).top + 8,
+        14,
+        16,
+      ),
+      child: Row(
+        children: [
+          _roundHeaderButton(
+            icon: Iconsax.arrow_left_copy,
+            label: 'Back',
+            onTap: () => Navigator.maybePop(context),
+          ),
+          Expanded(
+            child: Center(
+              child: Text(
+                l10n.voiceShoppingList,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  fontSize: 17,
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                  color: AppConstants.textPrimaryColor,
+                  letterSpacing: -0.3,
+                ),
+              ),
+            ),
+          ),
+          _roundHeaderButton(
+            icon: Iconsax.search_normal_1_copy,
+            label: 'Search',
+            onTap: _enterField,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _roundHeaderButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: Pressable(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: _hairLine),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x101C2532),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Icon(icon, size: 20, color: AppConstants.textPrimaryColor),
+          ),
+        ),
+      ),
     );
   }
 
