@@ -7,10 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   String read(String path) => File(path).readAsStringSync();
 
-  Iterable<File> dartFiles() => Directory('lib')
-      .listSync(recursive: true)
-      .whereType<File>()
-      .where((f) => f.path.endsWith('.dart'));
+  Iterable<File> dartFiles() =>
+      Directory('lib')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart'));
 
   test('no shelf is covered by a product photo', () {
     // A category tile stands for the shelf, so the first product inside it is
