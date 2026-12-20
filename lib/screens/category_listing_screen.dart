@@ -323,7 +323,8 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
           controller: _scroll,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 120),
-          clipBehavior: Clip.none,
+          // Clipped on purpose: an unclipped grid lets scrolled cards paint
+          // over the header and the status bar instead of sliding under them.
           gridDelegate: ProductCardMetrics.delegate(
             width: constraints.maxWidth - 20,
           ),
