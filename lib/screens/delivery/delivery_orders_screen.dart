@@ -9,7 +9,6 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../services/supabase_service.dart';
-import '../../services/delivery_proof_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/format.dart';
 import '../../utils/launch_actions.dart';
@@ -19,7 +18,9 @@ import '../../widgets/live_entrance.dart';
 import '../../widgets/role_common.dart';
 import '../../widgets/run_stops.dart';
 import '../../widgets/pressable.dart';
+import 'delivery_earnings_credited_screen.dart';
 import 'delivery_navigate_screen.dart';
+import 'delivery_run_screen.dart';
 
 class DeliveryOrdersScreen extends StatefulWidget {
   const DeliveryOrdersScreen({super.key});
@@ -180,7 +181,7 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen> {
     if (!silent) safeSetState(() => _isLoading = false);
   }
 
-  Future<void> _claim(String orderId) async {
+  Future<bool> _claim(String orderId) async {
     final l10n = AppLocalizations.of(context);
     final userId = context.read<AuthProvider>().userId;
     try {
@@ -190,61 +191,43 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen> {
           .eq('id', orderId)
           .isFilter('delivery_id', null)
           .select('id');
-      if (claimed.isEmpty && mounted) {
-        roleSay(context, l10n.deliveryOrdersClaimLost);
+      if (claimed.isEmpty) {
+        if (mounted) roleSay(context, l10n.deliveryOrdersClaimLost);
+        _load();
+        return false;
       }
       _load();
+      return true;
     } catch (_) {
       if (mounted) {
         roleSay(context, l10n.deliveryOrdersAcceptFailed);
       }
+      return false;
     }
   }
 
-  Future<void> _markDelivered(String orderId, int deliveryFee) async {
-    final l10n = AppLocalizations.of(context);
-    final partnerId = context.read<AuthProvider>().userId;
-    final outcome = await DeliveryProofService.attempt(context, orderId);
-    if (outcome == DeliveryProofOutcome.cancelled) return;
-    if (outcome == DeliveryProofOutcome.failed) {
-      if (mounted) roleSay(context, l10n.deliveryOrdersMarkDeliveredFailed);
-      return;
+  Future<void> _openRun(Map<String, dynamic> o, {required bool isMine}) async {
+    final id = o['id'] as String?;
+    if (id == null || id.isEmpty) return;
+    if (!isMine) {
+      final claimed = await _claim(id);
+      if (!mounted || !claimed) return;
     }
-
-    if (deliveryFee > 0) {
-      try {
-        await SupabaseService.client.from('delivery_earnings').insert({
-          'partner_id': partnerId,
-          'order_id': orderId,
-          'amount': deliveryFee,
-          'note': 'Delivery fee',
-        });
-      } catch (_) {
-        if (mounted) {
-          roleSay(context, l10n.deliveryOrdersFeeNotRecorded);
-        }
-      }
-    }
-    _load();
-  }
-
-  Future<void> _startDelivery(String orderId) async {
-    final userId = context.read<AuthProvider>().userId;
-    try {
-      final rows = await SupabaseService.client
-          .from('orders')
-          .update({'status': 'out_for_delivery'})
-          .eq('id', orderId)
-          .eq('delivery_id', userId)
-          .eq('status', 'ready_for_pickup')
-          .select('id');
-      if (rows.isEmpty && mounted) {
-        roleSay(context, 'This order is no longer waiting for pickup.');
-      }
-      _load();
-    } catch (_) {
-      if (mounted) roleSay(context, 'Could not start this delivery.');
-    }
+    final result = await Navigator.push<DeliveryRunResult>(
+      context,
+      MaterialPageRoute(builder: (_) => DeliveryRunScreen(orderId: id)),
+    );
+    if (!mounted) return;
+    final receipt = result?.receipt;
+    await _load(silent: true);
+    if (!mounted || receipt == null) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DeliveryEarningsCreditedScreen(receipt: receipt),
+      ),
+    );
+    if (mounted) _load(silent: true);
   }
 
   Future<void> _call(String? phone) async {
@@ -613,15 +596,10 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen> {
                   child: isMine
                       ? Pressable(
                           child: ElevatedButton(
-                            onPressed: stage == 'ready_for_pickup'
-                                ? () => _startDelivery(o['id'] as String)
-                                : () => _markDelivered(
-                                    o['id'] as String,
-                                    (o['delivery_fee'] as num?)?.toInt() ?? 0,
-                                  ),
+                            onPressed: () => _openRun(o, isMine: true),
                             child: Text(
                               stage == 'ready_for_pickup'
-                                  ? 'Picked up · Start'
+                                  ? 'Pick up'
                                   : l10n.deliveryDelivered,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -630,7 +608,7 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen> {
                         )
                       : Pressable(
                           child: ElevatedButton(
-                            onPressed: () => _claim(o['id'] as String),
+                            onPressed: () => _openRun(o, isMine: false),
                             child: Text(
                               l10n.deliveryAccept,
                               maxLines: 1,
