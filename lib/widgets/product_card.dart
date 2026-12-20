@@ -11,6 +11,7 @@ import '../models/product.dart';
 import '../models/product_variant.dart';
 import '../providers/cart_provider.dart';
 import '../providers/wishlist_provider.dart';
+import '../utils/unit_price.dart';
 import 'app_network_image.dart';
 import 'edit_tools.dart';
 import 'product_hero.dart';
@@ -71,6 +72,7 @@ class ProductCard extends StatefulWidget {
   final Product product;
   final ProductVariant? selectedVariant;
   final bool dense;
+  final bool richMeta;
   final VoidCallback? onTap;
   final VoidCallback? onFavoriteTap;
   final bool showFavorite;
@@ -80,6 +82,7 @@ class ProductCard extends StatefulWidget {
     required this.product,
     this.selectedVariant,
     this.dense = true,
+    this.richMeta = false,
     this.onTap,
     this.onFavoriteTap,
     this.showFavorite = true,
@@ -112,6 +115,10 @@ class _ProductCardState extends State<ProductCard> {
   static const Color _footerBg = Color(0xFFF8F9FB);
   static const Color _starYellow = Color(0xFFFFC93D);
   static const Color _clockSlate = Color(0xFF8B94A2);
+  static const Color _unitPriceInk = Color(0xFF535B68);
+  static const Color _tagBg = Color(0xFFFFFAEE);
+  static const Color _tagBorder = Color(0xFFF0E4C4);
+  static const Color _tagInk = Color(0xFF2D2B25);
   static const Color _canvasTop = Color(0xFFFAFBFC);
   static const Color _canvasBottom = Color(0xFFEFF1F4);
 
@@ -171,7 +178,7 @@ class _ProductCardState extends State<ProductCard> {
         GestureDetector(
           onTap: onTap,
           behavior: HitTestBehavior.opaque,
-          child: _buildMetadata(context),
+          child: _buildMetadata(context, width),
         ),
       ],
     );
@@ -184,15 +191,22 @@ class _ProductCardState extends State<ProductCard> {
     final bool isAdded = qty > 0;
     final bool soldOut = !product.isAvailable || product.stock <= 0;
 
+    final bool compact = widget.richMeta;
     final double imageHeight = ProductCardMetrics.imageHeight(
       width,
       dense: dense,
     );
-    final double footerHeight = ProductCardMetrics.footerHeight(dense: dense);
-    final double btnWidth = (width * 0.5).clamp(84.0, 100.0).toDouble();
+    final double footerHeight = compact
+        ? 32.0
+        : ProductCardMetrics.footerHeight(dense: dense);
+    final double btnWidth = compact
+        ? (width * 0.5).clamp(50.0, 68.0).toDouble()
+        : (width * 0.5).clamp(84.0, 100.0).toDouble();
 
-    final double btnHeight = footerHeight + 10;
-    final double controlTop = imageHeight - 3.75;
+    final double btnHeight = compact
+        ? footerHeight + (hasMultipleOptions ? 10 : 6)
+        : footerHeight + 10;
+    final double controlTop = compact ? imageHeight - 2.5 : imageHeight - 3.75;
 
     return Container(
       decoration: BoxDecoration(
@@ -220,22 +234,21 @@ class _ProductCardState extends State<ProductCard> {
                 child: Container(
                   height: imageHeight,
                   width: double.infinity,
-                  decoration: const BoxDecoration(
-                    borderRadius: BorderRadius.vertical(
+                  decoration: BoxDecoration(
+                    borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(ProductCardMetrics.cardRadius),
                     ),
-
-                    color: _footerBg,
+                    color: compact ? Colors.white : _footerBg,
                   ),
                   child: Stack(
                     children: [
                       Positioned.fill(
                         child: Padding(
                           padding: EdgeInsets.fromLTRB(
-                            dense ? 12 : 18,
-                            dense ? 10 : 16,
-                            dense ? 12 : 18,
-                            dense ? 22 : 28,
+                            compact ? 8 : (dense ? 12 : 18),
+                            compact ? 8 : (dense ? 10 : 16),
+                            compact ? 8 : (dense ? 12 : 18),
+                            compact ? 18 : (dense ? 22 : 28),
                           ),
                           child: Opacity(
                             opacity: soldOut ? 0.45 : 1,
@@ -308,8 +321,8 @@ class _ProductCardState extends State<ProductCard> {
                     ),
                   ),
                   padding: EdgeInsets.only(
-                    left: dense ? 12 : 16,
-                    right: btnWidth + 10,
+                    left: compact ? 8 : (dense ? 12 : 16),
+                    right: btnWidth + (compact ? 6 : 10),
                   ),
                   alignment: Alignment.centerLeft,
                   child: Text(
@@ -317,10 +330,10 @@ class _ProductCardState extends State<ProductCard> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.poppins(
-                      fontSize: dense ? 14 : 18,
+                      fontSize: compact ? 12.5 : (dense ? 14 : 18),
                       fontWeight: FontWeight.w600,
                       color: _inkPrimary,
-                      letterSpacing: -0.4,
+                      letterSpacing: compact ? -0.15 : -0.4,
                     ),
                   ),
                 ),
@@ -329,13 +342,14 @@ class _ProductCardState extends State<ProductCard> {
           ),
           Positioned(
             top: controlTop,
-            right: -5,
+            right: compact ? 2 : -5,
             child: _buildActionControl(
               btnWidth: btnWidth,
               btnHeight: btnHeight,
               qty: qty,
               isAdded: isAdded,
               soldOut: soldOut,
+              compact: compact,
             ),
           ),
         ],
@@ -456,6 +470,7 @@ class _ProductCardState extends State<ProductCard> {
     required int qty,
     required bool isAdded,
     required bool soldOut,
+    required bool compact,
   }) {
     if (soldOut) {
       return Container(
@@ -472,7 +487,7 @@ class _ProductCardState extends State<ProductCard> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: GoogleFonts.poppins(
-            fontSize: dense ? 12 : 14,
+            fontSize: compact ? 11.5 : (dense ? 12 : 14),
             fontWeight: FontWeight.w600,
             color: Colors.grey[400],
           ),
@@ -504,14 +519,14 @@ class _ProductCardState extends State<ProductCard> {
                     variantId: currentVariant?.id,
                   );
                 },
-                child: const Center(
+                child: Center(
                   child: Text(
                     '−',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Color(0xFFE64E00),
-                      fontSize: 17,
+                      color: const Color(0xFFE64E00),
+                      fontSize: compact ? 15 : 17,
                       fontWeight: FontWeight.w600,
                       height: 1,
                     ),
@@ -521,7 +536,7 @@ class _ProductCardState extends State<ProductCard> {
             ),
             Container(
               width: 1,
-              height: dense ? 20 : 24,
+              height: compact ? 16 : (dense ? 20 : 24),
               color: const Color(0x33FF5A00),
             ),
             Expanded(
@@ -531,7 +546,7 @@ class _ProductCardState extends State<ProductCard> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
-                    fontSize: dense ? 13 : 15,
+                    fontSize: compact ? 12 : (dense ? 13 : 15),
                     fontWeight: FontWeight.w600,
                     color: const Color(0xFFE64E00),
                     height: 1,
@@ -541,7 +556,7 @@ class _ProductCardState extends State<ProductCard> {
             ),
             Container(
               width: 1,
-              height: dense ? 20 : 24,
+              height: compact ? 16 : (dense ? 20 : 24),
               color: const Color(0x33FF5A00),
             ),
             Expanded(
@@ -559,14 +574,14 @@ class _ProductCardState extends State<ProductCard> {
                     _showStockLimitToast();
                   }
                 },
-                child: const Center(
+                child: Center(
                   child: Text(
                     '+',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Color(0xFFE64E00),
-                      fontSize: 17,
+                      color: const Color(0xFFE64E00),
+                      fontSize: compact ? 15 : 17,
                       fontWeight: FontWeight.w600,
                       height: 1,
                     ),
@@ -611,10 +626,10 @@ class _ProductCardState extends State<ProductCard> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.poppins(
-                        fontSize: dense ? 13 : 15,
+                        fontSize: compact ? 12 : (dense ? 13 : 15),
                         fontWeight: FontWeight.w600,
                         color: _orangeDark,
-                        letterSpacing: -0.2,
+                        letterSpacing: compact ? -0.1 : -0.2,
                       ),
                     ),
                   ),
@@ -630,7 +645,7 @@ class _ProductCardState extends State<ProductCard> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.poppins(
-                        fontSize: dense ? 9.5 : 11,
+                        fontSize: compact ? 9 : (dense ? 9.5 : 11),
                         fontWeight: FontWeight.w600,
                         color: const Color(0xFF87909C),
                       ),
@@ -665,10 +680,10 @@ class _ProductCardState extends State<ProductCard> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: GoogleFonts.poppins(
-            fontSize: dense ? 13 : 15,
+            fontSize: compact ? 12 : (dense ? 13 : 15),
             fontWeight: FontWeight.w600,
             color: _orangeDark,
-            letterSpacing: -0.2,
+            letterSpacing: compact ? -0.1 : -0.2,
           ),
         ),
       ),
@@ -734,7 +749,7 @@ class _ProductCardState extends State<ProductCard> {
       );
   }
 
-  Widget _buildMetadata(BuildContext context) {
+  Widget _buildMetadata(BuildContext context, double width) {
     final variant = currentVariant;
     final double price = variant?.price ?? product.price;
     final double mrp = variant?.mrp ?? product.originalPrice;
@@ -742,6 +757,10 @@ class _ProductCardState extends State<ProductCard> {
         ? variant.discountPercent
         : product.discountPercent;
     final bool hasDiscount = mrp > price;
+    final String? unitPrice = widget.richMeta
+        ? unitPriceLabel(variant?.label ?? product.unit, price)
+        : null;
+    final List<String> tags = widget.richMeta ? _metaTags() : const [];
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(2, 12, 4, 0),
@@ -749,6 +768,20 @@ class _ProductCardState extends State<ProductCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (unitPrice != null) ...[
+            Text(
+              unitPrice,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(
+                fontSize: dense ? 11.5 : 13,
+                fontWeight: FontWeight.w500,
+                color: _unitPriceInk,
+                height: 1.2,
+              ),
+            ),
+            const SizedBox(height: 2),
+          ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -801,7 +834,7 @@ class _ProductCardState extends State<ProductCard> {
           const SizedBox(height: 4),
           Text(
             product.name,
-            maxLines: 2,
+            maxLines: widget.richMeta ? 4 : 2,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.poppins(
               fontSize: dense ? 13 : 16,
@@ -811,23 +844,40 @@ class _ProductCardState extends State<ProductCard> {
               letterSpacing: -0.3,
             ),
           ),
+          if (tags.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [for (final tag in tags) _buildTagChip(tag, width - 6)],
+            ),
+          ],
           const SizedBox(height: 6),
           if (product.rating > 0)
             Row(
               children: [
-                ...List.generate(
-                  5,
-                  (index) => Icon(
-                    Iconsax.star_copy,
-                    size: dense ? 14 : 16,
-
-                    color: (index + 1) <= product.rating
-                        ? _starYellow
-                        : (index + 0.5 <= product.rating
-                              ? _starYellow.withValues(alpha: 0.5)
-                              : const Color(0xFFE3E6EB)),
+                if (widget.richMeta)
+                  ...List.generate(
+                    5,
+                    (_) => Icon(
+                      Icons.star_rounded,
+                      size: dense ? 15 : 17,
+                      color: _starYellow,
+                    ),
+                  )
+                else
+                  ...List.generate(
+                    5,
+                    (index) => Icon(
+                      Iconsax.star_copy,
+                      size: dense ? 14 : 16,
+                      color: (index + 1) <= product.rating
+                          ? _starYellow
+                          : (index + 0.5 <= product.rating
+                                ? _starYellow.withValues(alpha: 0.5)
+                                : const Color(0xFFE3E6EB)),
+                    ),
                   ),
-                ),
                 const SizedBox(width: 5),
                 Text(
                   product.rating.toStringAsFixed(1),
@@ -835,7 +885,9 @@ class _ProductCardState extends State<ProductCard> {
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: dense ? 11 : 13,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: widget.richMeta
+                        ? FontWeight.w600
+                        : FontWeight.w500,
                     color: _inkSecondary,
                   ),
                 ),
@@ -844,11 +896,15 @@ class _ProductCardState extends State<ProductCard> {
           const SizedBox(height: 6),
           Row(
             children: [
-              Icon(Iconsax.clock_copy, size: dense ? 14 : 16, color: _clockSlate),
+              Icon(
+                Iconsax.clock_copy,
+                size: dense ? 14 : 16,
+                color: _clockSlate,
+              ),
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
-                  'Same-day delivery',
+                  widget.richMeta ? 'Same-day' : 'Same-day delivery',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
@@ -861,6 +917,56 @@ class _ProductCardState extends State<ProductCard> {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  List<String> _metaTags() {
+    final out = <String>[];
+    final seen = <String>{};
+    void add(String raw) {
+      final tag = raw.trim();
+      if (tag.isEmpty || tag.length > 24) return;
+      if (!seen.add(tag.toLowerCase())) return;
+      out.add(tag);
+    }
+
+    for (final highlight in product.highlights) {
+      add(highlight);
+      if (out.length == 3) break;
+    }
+    if (out.isEmpty) {
+      final category = product.category.trim();
+      if (category.isNotEmpty &&
+          category.toLowerCase() != 'grocery' &&
+          category.length <= 18) {
+        add(category);
+      }
+    }
+    return out;
+  }
+
+  Widget _buildTagChip(String tag, double maxWidth) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth > 40 ? maxWidth : 40),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        decoration: BoxDecoration(
+          color: _tagBg,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: _tagBorder),
+        ),
+        child: Text(
+          tag,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.poppins(
+            fontSize: dense ? 10 : 12,
+            fontWeight: FontWeight.w500,
+            color: _tagInk,
+            height: 1.2,
+          ),
+        ),
       ),
     );
   }

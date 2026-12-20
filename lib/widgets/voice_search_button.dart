@@ -10,6 +10,8 @@ import 'pressable.dart';
 
 class VoiceSearchButton extends StatefulWidget {
   final VoidCallback onTap;
+  final Color? fillColor;
+  final Color? strokeColor;
 
   static const size = 46.0;
 
@@ -17,7 +19,12 @@ class VoiceSearchButton extends StatefulWidget {
 
   static const borderColor = Color(0xFFE7E9F6);
 
-  const VoiceSearchButton({super.key, required this.onTap});
+  const VoiceSearchButton({
+    super.key,
+    required this.onTap,
+    this.fillColor,
+    this.strokeColor,
+  });
 
   @override
   State<VoiceSearchButton> createState() => _VoiceSearchButtonState();
@@ -61,10 +68,10 @@ class _VoiceSearchButtonState extends State<VoiceSearchButton>
               width: VoiceSearchButton.size,
               height: VoiceSearchButton.size,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: widget.fillColor ?? Colors.white,
                 borderRadius: BorderRadius.circular(VoiceSearchButton.radius),
                 border: Border.all(
-                  color: VoiceSearchButton.borderColor,
+                  color: widget.strokeColor ?? VoiceSearchButton.borderColor,
                   width: 1.2,
                 ),
               ),
@@ -160,7 +167,9 @@ class _WavePainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = AppConstants.primaryColor.withValues(alpha: strength.clamp(0, 1)),
+        ..color = AppConstants.primaryColor.withValues(
+          alpha: strength.clamp(0, 1),
+        ),
     );
   }
 

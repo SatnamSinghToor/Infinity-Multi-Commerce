@@ -3151,6 +3151,12 @@ abstract class AppLocalizations {
   /// **'{count,plural,=1{1 result found} other{{count} results found}}'**
   String searchResultsFound(int count);
 
+  /// Search: row under a shelf that opens every result in that shelf.
+  ///
+  /// In en, this message translates to:
+  /// **'See all {name}'**
+  String searchSeeAll(String name);
+
   /// Search: empty state headline.
   ///
   /// In en, this message translates to:

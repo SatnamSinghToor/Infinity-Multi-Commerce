@@ -2318,6 +2318,15 @@
       }
     }
   },
+  "searchSeeAll": "See all {name}",
+  "@searchSeeAll": {
+    "description": "Search: row under a shelf that opens every result in that shelf.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "searchIdleTitle": "Search for products, brands or stores",
   "@searchIdleTitle": {
     "description": "Search: empty state headline."

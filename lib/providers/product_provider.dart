@@ -121,6 +121,8 @@ class ProductProvider extends ChangeNotifier {
 
   Map<String, String> _categoryIds = {};
 
+  Map<String, String> get categoryIds => Map.unmodifiable(_categoryIds);
+
   Map<String, String> _categoryImages = {};
 
   Map<String, String> _cardImages = {};
@@ -286,6 +288,8 @@ class ProductProvider extends ChangeNotifier {
     String query, {
     String? categoryName,
     String? subCategory,
+    String? categoryId,
+    String? brand,
     bool offersOnly = false,
     bool inStockOnly = false,
     String sort = 'relevance',
@@ -301,13 +305,21 @@ class ProductProvider extends ChangeNotifier {
       'p_offers_only': offersOnly,
       'p_in_stock_only': inStockOnly,
     };
-    final leaf = subCategory ?? (categoryName == 'All' ? null : categoryName);
-    if (leaf != null) {
-      final id = _categoryIds[leaf];
-      if (id == null) return const ProductPage([], 0);
-      params['p_category_id'] = id;
-      params['p_include_subcategories'] = subCategory == null;
+    final directId = categoryId?.trim() ?? '';
+    if (directId.isNotEmpty) {
+      params['p_category_id'] = directId;
+      params['p_include_subcategories'] = false;
+    } else {
+      final leaf = subCategory ?? (categoryName == 'All' ? null : categoryName);
+      if (leaf != null) {
+        final id = _categoryIds[leaf];
+        if (id == null) return const ProductPage([], 0);
+        params['p_category_id'] = id;
+        params['p_include_subcategories'] = subCategory == null;
+      }
     }
+    final cleanBrand = brand?.trim() ?? '';
+    if (cleanBrand.isNotEmpty) params['p_brands'] = [cleanBrand];
     final rows = await SupabaseService.client.rpc(
       'search_products',
       params: params,
@@ -373,7 +385,12 @@ class ProductProvider extends ChangeNotifier {
         ? 0
         : ((list.first['total_count'] as num?)?.toInt() ?? list.length);
     final products = <Product>[];
+    final seenIds = <String>{};
     for (final row in list) {
+      // The fuzzy pass appends near-matches below the exact page, which can
+      // repeat products already on it. One card per product is enough.
+      final id = row['id'];
+      if (id is String && !seenIds.add(id)) continue;
       try {
         products.add(_productFromRpcRow(row));
       } catch (e) {

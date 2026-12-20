@@ -1759,6 +1759,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String searchSeeAll(String name) {
+    return 'See all $name';
+  }
+
+  @override
   String get searchIdleTitle => 'Search for products, brands or stores';
 
   @override
