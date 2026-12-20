@@ -86,7 +86,7 @@ class RoleSelectionScreen extends StatelessWidget {
               children: [
                 const Text(
                   'How would you like to use Infinity?',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 6),
                 Text(

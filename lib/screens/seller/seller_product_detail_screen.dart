@@ -258,7 +258,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                             Text(
                               formatRupees(price),
                               style: const TextStyle(
-                                fontSize: 22,
+                                fontSize: 20,
                                 fontWeight: FontWeight.w600,
                                 color: AppConstants.primaryColor,
                               ),
@@ -722,7 +722,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
       child: Text(
         name.isNotEmpty ? name[0].toUpperCase() : '?',
         style: const TextStyle(
-          fontSize: 64,
+          fontSize: 40,
           fontWeight: FontWeight.w600,
           color: Colors.white,
         ),

@@ -793,7 +793,7 @@ class _ProductCardState extends State<ProductCard> {
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: dense ? 15.5 : 19,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: _inkPrimary,
                     letterSpacing: -0.3,
                   ),

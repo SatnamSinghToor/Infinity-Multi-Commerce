@@ -83,7 +83,7 @@ class _AdminReliabilityScreenState extends State<AdminReliabilityScreen> {
               children: [
                 const Text(
                   'Last 30 days',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 10),
                 GridView.count(
@@ -134,8 +134,8 @@ class _MetricCard extends StatelessWidget {
           Text(
             value,
             style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
               color: AppConstants.primaryColor,
             ),
           ),

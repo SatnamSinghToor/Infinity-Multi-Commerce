@@ -541,7 +541,7 @@ class _LiveTrackingMapState extends State<_LiveTrackingMap> {
                       ),
                       child: Text(
                         'ETA · $_etaMinutes min',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
                   ),

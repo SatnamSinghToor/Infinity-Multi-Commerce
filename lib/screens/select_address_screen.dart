@@ -560,7 +560,7 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 19,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: tokens.textPrimary,
           ),
         ),

@@ -50,7 +50,7 @@ class DeliveryMoreScreen extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 24,
+                          fontSize: 22,
                           fontWeight: FontWeight.w600,
                           color: tokens.textPrimary,
                         ),
@@ -159,7 +159,7 @@ class _ProfileCard extends StatelessWidget {
       child: Text(
         name.isEmpty ? '?' : name[0].toUpperCase(),
         style: TextStyle(
-          fontSize: 30,
+          fontSize: 24,
           fontWeight: FontWeight.w600,
           color: tokens.primary,
         ),

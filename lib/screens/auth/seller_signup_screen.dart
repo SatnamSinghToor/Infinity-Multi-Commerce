@@ -124,7 +124,7 @@ class _SellerSignupScreenState extends State<SellerSignupScreen> {
             children: [
               const Text(
                 'Store & KYC Details',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
               Text(

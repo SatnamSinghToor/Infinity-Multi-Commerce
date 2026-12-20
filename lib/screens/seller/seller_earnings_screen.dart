@@ -142,7 +142,7 @@ class _SellerEarningsScreenState extends State<SellerEarningsScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 24,
+                          fontSize: 22,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -227,7 +227,7 @@ class _SellerEarningsScreenState extends State<SellerEarningsScreen> {
                                         formatRupees(totalPayout),
                                         maxLines: 1,
                                         style: const TextStyle(
-                                          fontSize: 24,
+                                          fontSize: 22,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),

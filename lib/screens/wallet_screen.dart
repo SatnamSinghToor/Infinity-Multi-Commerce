@@ -92,7 +92,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
                           color: t.textPrimary,
-                          fontSize: 30,
+                          fontSize: 28,
                           fontWeight: FontWeight.w600,
                         ),
                       ),

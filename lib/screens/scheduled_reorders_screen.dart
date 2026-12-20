@@ -71,7 +71,7 @@ class _ScheduledReordersScreenState extends State<ScheduledReordersScreen> {
             const ListTile(
               title: Text(
                 'Remind me to reorder',
-                style: TextStyle(fontWeight: FontWeight.w700),
+                style: TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
             for (final item in [

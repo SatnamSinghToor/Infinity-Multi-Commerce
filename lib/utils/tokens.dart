@@ -70,6 +70,18 @@ class AppDurations {
   static const Duration slow = Duration(milliseconds: 450);
 }
 
+/// The type scale. Every size in the app comes from here:
+///
+///   display 28 · hero numbers, one per screen
+///   title 21 · screen and sheet titles
+///   appBarTitle 19 · app bar titles
+///   stat 20 · dashboard figures (three to a row)
+///   heading 16 · section headers
+///   body 14.5 · everything else
+///   caption 12.5 · meta lines
+///
+/// Weights stop at w600: the heaviest ink in the app is w600, so a screen
+/// that wants emphasis grows the size or changes the colour, not the weight.
 class AppType {
   const AppType._();
 
@@ -83,6 +95,12 @@ class AppType {
     fontSize: 21,
     fontWeight: FontWeight.w600,
     height: 1.25,
+  );
+
+  static TextStyle get stat => GoogleFonts.poppins(
+    fontSize: 20,
+    fontWeight: FontWeight.w600,
+    height: 1.15,
   );
 
   static TextStyle get appBarTitle => GoogleFonts.poppins(

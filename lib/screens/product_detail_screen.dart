@@ -414,8 +414,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                   Text(
                                     formatRupees(price),
                                     style: const TextStyle(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.w800,
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                   if (was != null)
@@ -444,7 +444,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                         maxLines: 1,
                                         style: const TextStyle(
                                           fontSize: 14,
-                                          fontWeight: FontWeight.w700,
+                                          fontWeight: FontWeight.w600,
                                           color: AppConstants.successColor,
                                         ),
                                       ),
@@ -550,7 +550,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                           fontSize: 20,
-                                          fontWeight: FontWeight.w700,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                       Text(
@@ -752,7 +752,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 15,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -817,7 +817,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             l10n.productDetailReviews,
             style: GoogleFonts.poppins(
               fontSize: 18,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: AppConstants.textPrimaryColor,
             ),
           ),
@@ -900,7 +900,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             l10n.productDetailSimilar,
             style: GoogleFonts.poppins(
               fontSize: 18,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: AppConstants.textPrimaryColor,
             ),
           ),
@@ -948,9 +948,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           Text(
             product.name.isNotEmpty ? product.name[0] : '?',
             style: TextStyle(
-              fontSize: 80,
+              fontSize: 44,
               color: Colors.white.withValues(alpha: 0.5),
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 8),
@@ -1283,7 +1283,7 @@ class _BuyButton extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: Colors.white,
                     letterSpacing: 0.3,
                   ),
@@ -1353,7 +1353,7 @@ class _ProductDetailsCard extends StatelessWidget {
         children: [
           Text(
             l10n.productDetailDetailsHeading,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           if (parts.nutrition.isNotEmpty)
@@ -1375,7 +1375,7 @@ class _ProductDetailsCard extends StatelessWidget {
                     l10n.productDetailAboutItem,
                     style: const TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -1407,7 +1407,7 @@ class _ProductDetailsCard extends StatelessWidget {
             padding: const EdgeInsets.only(top: 16),
             child: Text(
               l10n.productDetailImportantInfo,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             ),
           ),
           if (parts.ingredients != null)
@@ -1480,7 +1480,7 @@ class _DetailsSectionState extends State<_DetailsSection> {
                     widget.title,
                     style: const TextStyle(
                       fontSize: 17,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -1740,7 +1740,7 @@ class _AdditionalDetails extends StatelessWidget {
               section.title,
               style: const TextStyle(
                 fontSize: 15.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -1774,7 +1774,7 @@ class _LabelledText extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 4),
           Text(

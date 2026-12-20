@@ -310,7 +310,7 @@ class _DeliveryTimelineScreenState extends State<DeliveryTimelineScreen> {
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: step.current
-                                ? FontWeight.w700
+                                ? FontWeight.w600
                                 : FontWeight.w600,
                             color: step.pending
                                 ? tokens.textSecondary

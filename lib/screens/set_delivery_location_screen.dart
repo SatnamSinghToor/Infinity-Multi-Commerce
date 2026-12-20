@@ -144,8 +144,8 @@ class _SetDeliveryLocationScreenState extends State<SetDeliveryLocationScreen> {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
+                fontSize: 21,
+                fontWeight: FontWeight.w600,
                 height: 1.25,
                 color: tokens.textPrimary,
               ),

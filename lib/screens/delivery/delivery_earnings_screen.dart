@@ -143,7 +143,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 24,
+                          fontSize: 22,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -211,7 +211,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
                                         formatRupees(_total),
                                         maxLines: 1,
                                         style: const TextStyle(
-                                          fontSize: 24,
+                                          fontSize: 22,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
