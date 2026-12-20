@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -199,6 +200,32 @@ const _items = [
   ),
 ];
 
+/// A 1x1 transparent PNG: the preview only needs *an* image, not a photo, so
+/// the test never touches the network or somebody's screenshot folder.
+const String _samplePng =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/'
+    'q842iQAAAABJRU5ErkJggg==';
+
+/// The SDK's Material icon font, when this machine has it. Widget tests do not
+/// load it and the path differs per machine, so it is optional: without it the
+/// icons render as boxes, and nothing fails.
+Future<ByteData>? _materialIconFont() {
+  final root = Platform.environment['FLUTTER_ROOT'];
+  if (root == null) return null;
+  for (final name in const [
+    'MaterialIcons-Regular.otf',
+    'materialicons-regular.otf',
+  ]) {
+    final file = File('$root/bin/cache/artifacts/material_fonts/$name');
+    if (file.existsSync()) {
+      return file.readAsBytes().then(
+        (bytes) => ByteData.view(Uint8List.fromList(bytes).buffer),
+      );
+    }
+  }
+  return null;
+}
+
 void main() {
   testWidgets('render search result screenshot', (tester) async {
     final loader = FontLoader('Poppins')
@@ -221,27 +248,27 @@ void main() {
               ),
             ))
           .load();
-      final materialBytes = await File(
-        'C:/Users/toor/flutter/bin/cache/artifacts/material_fonts/materialicons-regular.otf',
-      ).readAsBytes();
-      await (FontLoader('MaterialIcons')
-            ..addFont(
-              Future<ByteData>.value(
-                ByteData.view(Uint8List.fromList(materialBytes).buffer),
-              ),
-            ))
-          .load();
+      final material = _materialIconFont();
+      if (material != null) {
+        await (FontLoader('MaterialIcons')..addFont(material)).load();
+      }
     });
     GoogleFonts.config.allowRuntimeFetching = false;
 
-    const dir = 'C:/Users/toor/AppData/Local/Temp/search_visual_imgs';
+    final dir = Directory('${Directory.systemTemp.path}/search_visual_imgs')
+      ..createSync(recursive: true);
+    final sample = File('${dir.path}/sample.png')
+      ..writeAsBytesSync(base64Decode(_samplePng));
     CachedNetworkImageProvider.defaultCacheManager = _LocalCache({
-      'https://local/s1.webp': fl.LocalFileSystem().file('$dir/s1.webp'),
-      'https://local/s2.webp': fl.LocalFileSystem().file('$dir/s2.webp'),
-      'https://local/s3.jpg': fl.LocalFileSystem().file('$dir/s3.jpg'),
-      'https://local/k1.webp': fl.LocalFileSystem().file('$dir/k1.webp'),
-      'https://local/k2.webp': fl.LocalFileSystem().file('$dir/k1.webp'),
-      'https://local/k3.webp': fl.LocalFileSystem().file('$dir/k1.webp'),
+      for (final url in const [
+        'https://local/s1.webp',
+        'https://local/s2.webp',
+        'https://local/s3.jpg',
+        'https://local/k1.webp',
+        'https://local/k2.webp',
+        'https://local/k3.webp',
+      ])
+        url: fl.LocalFileSystem().file(sample.path),
     });
 
     tester.view.physicalSize = const Size(360, 800);
@@ -304,8 +331,8 @@ void main() {
     expect(tester.takeException(), isNull);
     SupabaseService.client.auth.stopAutoRefresh();
 
-    const outPath =
-        'C:/Users/toor/Downloads/Infinity-Multi-Commerce/screenshots/search_result_preview.png';
+    final outPath =
+        '${Directory.systemTemp.path}/search_result_preview.png';
     await tester.runAsync(() async {
       final boundary =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
