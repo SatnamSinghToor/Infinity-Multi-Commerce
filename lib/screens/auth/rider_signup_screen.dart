@@ -96,7 +96,7 @@ class _RiderSignupScreenState extends State<RiderSignupScreen> {
             children: [
               const Text(
                 'Delivery Partner Details',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
               Text(

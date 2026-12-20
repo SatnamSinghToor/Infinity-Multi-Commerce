@@ -32,6 +32,13 @@ All notable changes to Infinity.
 - Delivery dashboard and My Deliveries open the shared run screen instead of
   carrying their own "start" / "delivered" buttons; closing a run now ends in
   the earnings receipt.
+- Typography tightened to one scale. `w700`/`w800`/`bold` (58 places across 26
+  files) became `w600`, the heaviest weight the design system defines, so
+  emphasis now comes from size and colour instead of extra bold. Oversized text
+  came down: hero figures cap at 28 (was 30–34), dashboard figures sit at 20,
+  money totals at 22, and avatar initials now fit their circles (80 → 44,
+  64 → 40, 38 → 30, 30 → 24). The scale is written down in `AppType`, with a
+  `stat` style for the three-to-a-row figures.
 - Orange is now a light surface everywhere, so everything written on it is
   white: `AppTokens.onPrimary` / `AppConstants.onPrimaryColor` hold that ink,
   the color scheme hands it to Material (buttons, FAB, pickers, chips) and the

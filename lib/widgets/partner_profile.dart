@@ -40,7 +40,7 @@ class PartnerProfileHeader extends StatelessWidget {
       child: Text(
         name.isEmpty ? '?' : name[0].toUpperCase(),
         style: TextStyle(
-          fontSize: 28,
+          fontSize: 24,
           fontWeight: FontWeight.w600,
           color: tokens.primary,
         ),

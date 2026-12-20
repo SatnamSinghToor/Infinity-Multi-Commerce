@@ -230,7 +230,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     fontSize: 12,
                     color: mine ? tokens.onPrimary : tokens.textPrimary,
                   ),

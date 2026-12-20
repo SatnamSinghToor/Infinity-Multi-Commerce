@@ -287,9 +287,10 @@ class ChipStoreSections extends StatelessWidget {
                 l10n.chipGiftingTitle,
                 textAlign: TextAlign.center,
                 style: GoogleFonts.playfairDisplay(
-                  fontSize: 23,
+                  fontSize: 22,
                   fontStyle: FontStyle.italic,
-
+                  // Only Bold and BoldItalic are bundled for this face, so the
+                  // one w700 in the app stays here on purpose.
                   fontWeight: FontWeight.w700,
                   color: theme.accent,
                 ),
@@ -482,7 +483,7 @@ class _StoreHeroState extends State<_StoreHero>
                   widget.title,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
-                    fontSize: 30,
+                    fontSize: 26,
                     height: 1.15,
                     fontWeight: FontWeight.w600,
                     color: theme.accent,

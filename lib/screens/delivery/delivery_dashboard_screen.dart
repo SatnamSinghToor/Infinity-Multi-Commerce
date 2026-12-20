@@ -573,7 +573,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
                         child: Text(
                           first.isEmpty ? '?' : first[0].toUpperCase(),
                           style: const TextStyle(
-                            fontSize: 22,
+                            fontSize: 20,
                             fontWeight: FontWeight.w600,
                             color: AppConstants.primaryColor,
                           ),
@@ -1246,7 +1246,7 @@ class _StatusChart extends StatelessWidget {
                       leftValue,
                       maxLines: 1,
                       style: const TextStyle(
-                        fontSize: 22,
+                        fontSize: 20,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1269,7 +1269,7 @@ class _StatusChart extends StatelessWidget {
                       rightValue,
                       maxLines: 1,
                       style: const TextStyle(
-                        fontSize: 22,
+                        fontSize: 20,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1393,7 +1393,7 @@ class _EarningsChart extends StatelessWidget {
                     formatRupees(total),
                     maxLines: 1,
                     style: const TextStyle(
-                      fontSize: 26,
+                      fontSize: 22,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -1596,7 +1596,7 @@ class _PerformanceCard extends StatelessWidget {
               Text(
                 '$value',
                 style: const TextStyle(
-                  fontSize: 22,
+                  fontSize: 20,
                   fontWeight: FontWeight.w600,
                 ),
               ),

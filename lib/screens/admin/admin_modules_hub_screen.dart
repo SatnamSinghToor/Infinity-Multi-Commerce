@@ -520,7 +520,7 @@ class _AdminModulesHubScreenState extends State<AdminModulesHubScreen> {
                         '${mod.number}. ${mod.title}',
                         style: GoogleFonts.poppins(
                           fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       Text(

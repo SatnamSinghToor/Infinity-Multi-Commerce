@@ -269,7 +269,7 @@ class _VariantSheetState extends State<_VariantSheet> {
       child: Text(
         widget.product.name.isNotEmpty ? widget.product.name[0] : '?',
         style: GoogleFonts.poppins(
-          fontSize: 24,
+          fontSize: 20,
           fontWeight: FontWeight.w600,
           color: Colors.white.withValues(alpha: 0.6),
         ),

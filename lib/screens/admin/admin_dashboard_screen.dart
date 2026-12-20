@@ -788,8 +788,8 @@ class _TodayCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppType.display.copyWith(
                     color: Colors.white,
-                    fontSize: 34,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w600,
                     height: 1.1,
                   ),
                 ),
@@ -921,7 +921,7 @@ class _HeroMetric extends StatelessWidget {
             style: AppType.heading.copyWith(
               color: Colors.white,
               fontSize: 17,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 1),
@@ -994,7 +994,7 @@ class _PipelineStrip extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: AppType.heading.copyWith(
                             fontSize: 20,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: stages[i].$2 == 0
                                 ? tokens.textSecondary
                                 : stages[i].$3,
@@ -1280,7 +1280,7 @@ class _ActionQueue extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppType.caption.copyWith(
                           color: Colors.white,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -1333,8 +1333,8 @@ class _WeekSalesCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppType.display.copyWith(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
                         color: tokens.textPrimary,
                         height: 1.1,
                       ),
@@ -1431,7 +1431,7 @@ class _WeekSalesCard extends StatelessWidget {
                             style: AppType.caption.copyWith(
                               fontSize: 10,
                               fontWeight: i == 6
-                                  ? FontWeight.w700
+                                  ? FontWeight.w600
                                   : FontWeight.w500,
                               color: i == 6
                                   ? tokens.textPrimary
@@ -1561,7 +1561,7 @@ class _TopSellersCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppType.caption.copyWith(
                         color: medals[i],
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -1887,7 +1887,7 @@ class _ManageTile extends StatelessWidget {
                         style: AppType.caption.copyWith(
                           color: Colors.white,
                           fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
