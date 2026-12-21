@@ -1,8 +1,22 @@
 # Storage & egress slimming (Free-plan quota)
 
-Target: keep total Storage **under ~300 MB** (hard ceiling is 1 GB) and keep
-monthly egress inside 5 GB, so the organization never trips the Free-plan
-restriction again.
+Target: get total Storage **from 1.23 GB down to ≤ 700 MB** (ideally ~500 MB)
+and keep monthly egress inside 5 GB, so the organization never trips the
+Free-plan restriction again. 1 GB is the hard ceiling.
+
+## Measured numbers (2026-12-21, from the dashboard export)
+
+| Item | Size | Limit | Verdict |
+| --- | --- | --- | --- |
+| Storage (`<ref>.storage.zip`) | **1.23 GB** | 1 GB | **over by ~23 %** — this is the restriction |
+| Database (`db_cluster-*.gz`) | 2.51 MB | 500 MB | irrelevant, nowhere near a limit |
+
+Consequence: **waiting for the billing cycle to reset does not lift this
+restriction.** Usage-based quotas (egress) refill on reset; storage size is an
+*average over the cycle*, so it stays ~1.23 GB and every metric must be under
+its limit before the organization is unblocked. The footprint has to come down
+first, either on a Pro plan (which lifts the restriction immediately) or in a
+fresh Free organization restored from the export.
 
 ## Why this file exists
 
@@ -73,7 +87,30 @@ psql "$DB_URL" -At -c "<query 4>" > /tmp/orphans.txt
 wc -l /tmp/orphans.txt
 ```
 
-## Step 3 — Re-encode what is left (~900 MB → ~250–300 MB)
+## Step 3 — Re-encode what is left
+
+`tools/slim_images.py` does this offline on the downloaded export, so it works
+even while the project is paused:
+
+```bash
+pip install pillow
+# measure first — writes nothing, prints exact before/after sizes
+python tools/slim_images.py --src storage_raw --dst storage_slim --dry-run
+# then actually produce the slim tree
+python tools/slim_images.py --src storage_raw --dst storage_slim
+```
+
+Rules it applies (object names and bucket layout are preserved, so no database
+URL has to change beyond the project ref):
+
+- JPEG → long edge 1200 px, quality 76, progressive + optimised.
+- PNG → alpha-safe palette quantisation (transparency kept).
+- Everything else (`webp`, `gif`, `svg`, `pdf`, documents) is copied untouched.
+
+Expected outcome: 1.23 GB → roughly 450–600 MB. Aim for ≤ 700 MB so a month of
+new uploads fits under 1 GB.
+
+The manual equivalent, if you prefer to do it by hand:
 
 For every referenced image: decode → resize to a **1200 px** long edge → encode
 **WebP quality 78** (keep alpha for cut-outs) → upload as a **new** object name
