@@ -198,7 +198,10 @@ class _AdminBannersScreenState extends State<AdminBannersScreen> {
           .uploadBinary(
             path,
             Uint8List.fromList(bytes),
-            fileOptions: const FileOptions(contentType: 'image/jpeg'),
+            fileOptions: const FileOptions(
+              contentType: 'image/jpeg',
+              cacheControl: '31536000',
+            ),
           );
       final url = SupabaseService.client.storage
           .from('product-images')
