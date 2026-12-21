@@ -47,16 +47,24 @@ Deploy the rules and indexes:
 firebase deploy --only firestore:rules,firestore:indexes --project infinity-store-org
 ```
 
-## Data export (needs the old database, i.e. after a Supabase restore)
+## Data export — the dump is enough, no database server needed
+
+The Supabase project is paused, so the database cannot be queried. The 2.5 MB
+`db_cluster-….backup.gz` is a `pg_dump` archive, and it can be read **without**
+restoring it anywhere: `pg_restore --data-only` prints each table as a text
+block, and `tools/copy_to_csv.py` turns those blocks into CSV.
+
+Only the PostgreSQL **client tools** (`pg_restore`) are needed — no Docker, no
+running server, nothing gets installed as a service.
 
 ```bash
-# dump the catalogue tables to CSV (any Postgres client, old project)
-psql "$OLD_DB" -c "\copy (select * from products)   to 'data/csv/products.csv'   csv header"
-psql "$OLD_DB" -c "\copy (select * from categories) to 'data/csv/categories.csv' csv header"
-psql "$OLD_DB" -c "\copy (select * from stores)     to 'data/csv/stores.csv'     csv header"
-psql "$OLD_DB" -c "\copy (select * from banners)    to 'data/csv/banners.csv'    csv header"
-psql "$OLD_DB" -c "\copy (select * from profiles)   to 'data/csv/profiles.csv'   csv header"
+gunzip -c db_cluster-21-12-2026@01-18-03.backup.gz > db.backup
+mkdir -p copy_dump
+for t in products categories stores banners profiles orders order_items; do
+  pg_restore --data-only -t "$t" db.backup > "copy_dump/$t.copy.txt"
+done
 
+python tools/copy_to_csv.py --src copy_dump --out data/csv
 python tools/pg_to_firestore.py --csv-dir data/csv --out firestore_import
 
 export GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json
@@ -64,6 +72,20 @@ npm i firebase-admin
 node firebase/import.js firestore_import --dry-run
 node firebase/import.js firestore_import
 ```
+
+`COPY` escapes (`\N`, `\t`, `\n`) are decoded, so NULLs come back as empty
+cells and multi-line product descriptions survive.
+
+Alternative, if you prefer a real database: install PostgreSQL 17 locally (or run
+`docker run -d -e POSTGRES_PASSWORD=x -p 5432:5432 postgres:17`), then
+
+```bash
+pg_restore --no-owner --no-privileges --schema=public -d postgresql://postgres:x@localhost:5432/postgres db.backup
+psql postgresql://postgres:x@localhost:5432/postgres -c "\copy (select * from products) to 'products.csv' csv header"
+```
+
+Both routes end at the same `data/csv` folder. Docker is a convenience, never a
+requirement, and it holds nothing but a throwaway copy of the dump.
 
 `tools/pg_to_firestore.py` denormalises in the export so the app never joins:
 `categoryName`, `storeName`, `childIds`, `discountPercent`, `inStock` and a
