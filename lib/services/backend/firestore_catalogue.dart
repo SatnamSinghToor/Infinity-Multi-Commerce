@@ -59,12 +59,12 @@ class FirestoreCatalogue implements CatalogueBackend {
     bool offersOnly = false,
     bool inStockOnly = false,
   }) async {
-    final filtered = _applyFilters(
+    final scoped = _applyFilters(
       _products.where('isActive', isEqualTo: true),
       categoryIds: categoryIds,
       sellerId: sellerId,
     );
-    final ordered = filtered.orderBy(
+    final ordered = scoped.orderBy(
       _sortField(sort),
       descending: _sortDescending(sort),
     );
