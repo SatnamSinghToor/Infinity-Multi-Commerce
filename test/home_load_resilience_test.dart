@@ -26,10 +26,13 @@ void main() {
     expect(src, contains('String? get loadError'));
     expect(src, contains('bool _loadFailed = false;'));
     expect(src, contains('class _HomeSample'));
-    expect(
-      src,
-      contains('return _HomeSample(const <Product>[], error: failure);'),
-    );
+    expect(src, contains('return _HomeSample('));
+    expect(src, contains('error: failure'));
+
+    // A broken catalogue in a release build has no console to talk to, so it
+    // goes where the other screen failures go.
+    expect(src, contains("source: 'catalogue.categories'"));
+    expect(src, contains("source: 'catalogue.products'"));
   });
 
   test('the reason only reaches a debug build', () {

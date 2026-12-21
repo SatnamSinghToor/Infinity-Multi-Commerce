@@ -10,6 +10,7 @@ import 'package:supabase/supabase.dart'
     show PostgresChangeEvent, RealtimeChannel;
 
 import '../models/product.dart';
+import '../services/error_reporter.dart';
 import '../services/supabase_service.dart';
 
 class HomeChip {
@@ -92,8 +93,9 @@ class ProductPage {
 class _HomeSample {
   final List<Product> products;
   final String? error;
+  final StackTrace? stack;
 
-  const _HomeSample(this.products, {this.error});
+  const _HomeSample(this.products, {this.error, this.stack});
 }
 
 class ProductProvider extends ChangeNotifier {
@@ -509,8 +511,9 @@ class ProductProvider extends ChangeNotifier {
         Iconsax.category_copy,
         ...categoryNames.map(_iconForCategory),
       ];
-    } catch (e) {
+    } catch (e, stack) {
       debugPrint('Loading categories failed, keeping the shelves: $e');
+      unawaited(ErrorReporter.report(e, stack, source: 'catalogue.categories'));
     }
 
     // Products are the shop. Only their own failure marks the load as failed.
@@ -519,6 +522,13 @@ class ProductProvider extends ChangeNotifier {
       _loadFailed = true;
       _loadError = sample.error;
       debugPrint('Supabase product load failed: ${sample.error}');
+      unawaited(
+        ErrorReporter.report(
+          Exception(sample.error),
+          sample.stack,
+          source: 'catalogue.products',
+        ),
+      );
     } else {
       _homeProducts = sample.products;
       _usingLiveData = true;
@@ -538,6 +548,7 @@ class ProductProvider extends ChangeNotifier {
   Future<_HomeSample> _loadHomeProducts() async {
     final parents = _categories.skip(1).toList();
     String? failure;
+    StackTrace? failureStack;
     Future<List<Product>> sample({
       String? category,
       int size = homeSize,
@@ -549,8 +560,9 @@ class ProductProvider extends ChangeNotifier {
           pageSize: size,
         );
         return page.products;
-      } catch (e) {
+      } catch (e, stack) {
         failure ??= '$e';
+        failureStack ??= stack;
         debugPrint('Home sample failed for ${category ?? 'All'}: $e');
         return const <Product>[];
       }
@@ -570,7 +582,7 @@ class ProductProvider extends ChangeNotifier {
           if (seen.add(product.id)) product,
     ];
     if (products.isNotEmpty) return _HomeSample(products);
-    return _HomeSample(const <Product>[], error: failure);
+    return _HomeSample(const <Product>[], error: failure, stack: failureStack);
   }
 
   IconData _iconForCategory(String name) {
