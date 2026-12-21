@@ -144,7 +144,10 @@ Future<String?> _pickAndUploadPicture(
     await bucket.uploadBinary(
       path,
       bytes,
-      fileOptions: const FileOptions(contentType: 'image/jpeg'),
+      fileOptions: const FileOptions(
+        contentType: 'image/jpeg',
+        cacheControl: '31536000',
+      ),
     );
     messenger.hideCurrentSnackBar();
     return bucket.getPublicUrl(path);
