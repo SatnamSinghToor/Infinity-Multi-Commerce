@@ -42,6 +42,9 @@ permissions:
 
 env:
   FLUTTER_VERSION: '3.47.0'
+  # supabase | firebase. Set the repository variable BACKEND=firebase to ship
+  # builds that read the catalogue from Firestore (see firebase/README.md).
+  BACKEND: ${{ vars.BACKEND || 'supabase' }}
 
 
   GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID || '245791582484-vjfe40uas7rs1sk0953tvri5gc26ds72.apps.googleusercontent.com' }}
@@ -136,7 +139,8 @@ jobs:
           common=(--release
             --build-name=${{ needs.version.outputs.version }}
             --build-number=${{ github.run_number }}
-            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID")
+            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
+            --dart-define=BACKEND="$BACKEND")
           flutter build apk "${common[@]}" 2>&1 | tee apk-build.txt
           flutter build appbundle "${common[@]}" 2>&1 | tee aab-build.txt
 
@@ -192,6 +196,7 @@ jobs:
             --build-name=${{ needs.version.outputs.version }} \
             --build-number=${{ github.run_number }} \
             --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID" \
+            --dart-define=BACKEND="$BACKEND" \
             2>&1 | tee ios-build.txt
 
       - name: Publish the Xcode failure
@@ -243,6 +248,7 @@ jobs:
             --build-name=${{ needs.version.outputs.version }} \
             --build-number=${{ github.run_number }} \
             --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID" \
+            --dart-define=BACKEND="$BACKEND" \
             2>&1 | tee windows-build.txt
 
       - name: Publish the build failure
@@ -298,6 +304,7 @@ jobs:
             --build-name=${{ needs.version.outputs.version }} \
             --build-number=${{ github.run_number }} \
             --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID" \
+            --dart-define=BACKEND="$BACKEND" \
             2>&1 | tee web-build.txt
 
       - name: Publish the build failure

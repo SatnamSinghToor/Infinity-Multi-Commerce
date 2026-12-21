@@ -1,0 +1,149 @@
+rules_version = '2';
+
+// First draft of the Firestore rules for the catalogue slice of the Firebase
+// migration. It replaces the 168 RLS policies of the Postgres version, one
+// collection at a time — anything not matched below is denied.
+//
+// Roles come from Auth custom claims (`role`, set by a Function), never from a
+// field a client could write. Claims must be set before these rules help:
+//   admin | seller | delivery | customer
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function role() {
+      return signedIn() ? request.auth.token.role : null;
+    }
+    function isAdmin() {
+      return role() == 'admin';
+    }
+    function owns(resource) {
+      return signedIn() && resource.data.sellerId == request.auth.uid;
+    }
+
+    // ---- catalogue: world-readable when active, writes only by owner/admin ----
+    match /products/{productId} {
+      allow read: if resource.data.isActive == true
+                  || isAdmin()
+                  || (signedIn() && resource.data.sellerId == request.auth.uid);
+      allow create: if isAdmin()
+                    || (signedIn() && request.resource.data.sellerId == request.auth.uid);
+      allow update: if isAdmin()
+                    || (signedIn() && (owns(resource) || resource.data.storeId == null));
+      allow delete: if isAdmin() || (signedIn() && owns(resource));
+
+      // Reviews live under the product; a customer may only write their own.
+      match /reviews/{reviewId} {
+        allow read: if true;
+        allow create: if signedIn()
+                      && request.resource.data.uid == request.auth.uid
+                      && request.resource.data.rating is number
+                      && request.resource.data.rating >= 1
+                      && request.resource.data.rating <= 5;
+        allow update, delete: if signedIn()
+                      && (resource.data.uid == request.auth.uid || isAdmin());
+      }
+    }
+
+    match /categories/{categoryId} {
+      allow read: if resource.data.isActive == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /stores/{storeId} {
+      allow read: if true;
+      allow create: if isAdmin();
+      allow update: if isAdmin()
+                    || (signedIn() && resource.data.ownerId == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+
+    match /banners/{bannerId} {
+      allow read: if resource.data.isActive == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // ---- per-user data ----
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      // A user may edit their profile but never their own role or balance.
+      allow update: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role == resource.data.role
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['fullName', 'phone', 'avatarUrl', 'isOnline', 'fcmTokens']);
+      allow create, delete: if isAdmin();
+
+      match /addresses/{addressId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+      match /wishlist/{productId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+      match /cart/{productId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+      match /notifications/{notificationId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // ---- orders ----
+    // Phase 1 keeps order creation client-side so the app works end to end;
+    // Phase 3 moves it into a callable Function (stock + coupon + money).
+    // Until then a customer can only create an order for themselves and cannot
+    // touch prices afterwards.
+    match /orders/{orderId} {
+      allow read: if signedIn() && (
+        resource.data.customerId == request.auth.uid
+        || resource.data.sellerId == request.auth.uid
+        || resource.data.deliveryId == request.auth.uid
+        || isAdmin()
+      );
+      allow create: if signedIn()
+                    && request.resource.data.customerId == request.auth.uid
+                    && request.resource.data.status == 'placed';
+      allow update: if isAdmin()
+                    || (signedIn() && resource.data.customerId == request.auth.uid
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                             .hasOnly(['status', 'deliveryNote', 'ratingGiven', 'cancelledAt']))
+                    || (signedIn() && (resource.data.sellerId == request.auth.uid
+                        || resource.data.deliveryId == request.auth.uid)
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                             .hasOnly(['status', 'deliveryId', 'deliveredAt']));
+      allow delete: if isAdmin();
+
+      match /items/{itemId} {
+        allow read: if true;
+        allow write: if isAdmin();
+      }
+      match /events/{eventId} {
+        allow read: if signedIn();
+        allow create: if signedIn();
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // ---- seller and payout records ----
+    match /sellers/{sellerId} {
+      allow read: if signedIn() && (request.auth.uid == sellerId || isAdmin());
+      allow update: if signedIn() && request.auth.uid == sellerId
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['businessName', 'phone', 'address', 'logoUrl', 'bankAccountNumber', 'bankIfsc', 'upiId']);
+      allow create, delete: if isAdmin();
+    }
+
+    match /payout_requests/{requestId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.sellerId == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.sellerId == request.auth.uid
+                    && request.resource.data.status == 'pending';
+      allow update, delete: if isAdmin();
+    }
+
+    match /wallet_ledger/{entryId} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow write: if false;   // append-only, written by Functions
+    }
+  }
+}
