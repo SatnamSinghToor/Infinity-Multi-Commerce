@@ -5610,4 +5610,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get adminApprovalsDecisionHint =>
       'Approving a seller also makes their store visible to customers.';
+
+  @override
+  String get productRatingNew => 'New';
 }

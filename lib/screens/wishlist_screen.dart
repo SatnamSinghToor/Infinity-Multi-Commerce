@@ -208,7 +208,8 @@ class _WishlistScreenState extends State<WishlistScreen> {
                         return GridView.builder(
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.symmetric(horizontal: 12),
-                          clipBehavior: Clip.none,
+                          // Clipped so scrolled cards cannot paint over the
+                          // header.
                           gridDelegate: ProductCardMetrics.delegate(
                             width: constraints.maxWidth - 24,
                           ),

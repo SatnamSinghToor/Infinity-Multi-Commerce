@@ -1,9 +1,11 @@
 // Author: SatnamSinghToor (ਲਲੋਦਾ) | Created UTC: 2026-12-19T11:20:09Z | Description: Automated tests for product card rating test.
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'package:infinity/l10n/app_localizations.dart';
 import 'package:infinity/models/product.dart';
 import 'package:infinity/providers/auth_provider.dart';
 import 'package:infinity/providers/cart_provider.dart';
@@ -48,6 +50,8 @@ Widget _host(Product product) => MultiProvider(
     ChangeNotifierProvider(create: (_) => AuthProvider()),
   ],
   child: MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(
       body: Center(
         child: SizedBox(
@@ -71,9 +75,16 @@ void main() {
     expect(find.text('12,345'), findsNothing);
   });
 
-  testWidgets('a product with no rating shows no stars at all', (tester) async {
+  testWidgets('an unrated product keeps the star row and reads New', (
+    tester,
+  ) async {
     await tester.pumpWidget(_host(_unrated));
     expect(tester.takeException(), isNull);
-    expect(find.byIcon(Icons.star_rounded), findsNothing);
+
+    // The row stays put so the card does not look broken, but nothing is
+    // filled in and no made-up score is printed.
+    expect(find.byIcon(Iconsax.star_copy), findsNWidgets(5));
+    expect(find.text('New'), findsOneWidget);
+    expect(find.text('0.0'), findsNothing);
   });
 }

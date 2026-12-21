@@ -86,8 +86,10 @@ void main() {
   group('catalogue', () {
     test('products load in bounded pages', () {
       final src = read('lib/providers/product_provider.dart');
-      expect(src, contains('maxProducts'));
-      expect(src, contains('.range('));
+      // The catalogue asks the server for one page at a time.
+      expect(src, contains('static const int pageSize'));
+      expect(src, contains("'p_page': page"));
+      expect(src, contains("'p_page_size': pageSize"));
     });
   });
 }
