@@ -76,6 +76,27 @@ node firebase/import.js firestore_import
 `COPY` escapes (`\N`, `\t`, `\n`) are decoded, so NULLs come back as empty
 cells and multi-line product descriptions survive.
 
+One command does steps 1-3 (`gunzip` → `pg_restore --data-only` → CSV → JSONL):
+
+```powershell
+python tools/export_from_dump.py `
+  --dump "db_cluster-21-12-2026@01-18-03.backup.gz" `
+  --pg-restore "C:\pgsql\bin\pg_restore.exe" `
+  --out firestore_import
+```
+
+### Getting pg_restore without installing a server (~30 MB)
+
+1. <https://www.postgresql.org/download/windows/> → **Binaries from
+   EnterpriseDB** → the *binaries only* zip for PostgreSQL **17** (not the
+   installer). It is a plain zip, no account needed.
+2. Extract it anywhere, e.g. `C:\pgsql`. Only `bin\pg_restore.exe` (and the
+   DLLs next to it) is used.
+3. Pass that path to `--pg-restore`, or add `C:\pgsql\bin` to `PATH`.
+
+Nothing here touches a database: `pg_restore --data-only` only *reads* the
+archive and prints text.
+
 Alternative, if you prefer a real database: install PostgreSQL 17 locally (or run
 `docker run -d -e POSTGRES_PASSWORD=x -p 5432:5432 postgres:17`), then
 
