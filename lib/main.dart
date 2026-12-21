@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:infinity/l10n/app_localizations.dart';
@@ -17,6 +18,7 @@ import '../providers/wishlist_provider.dart';
 import '../providers/notification_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../services/analytics.dart';
+import '../services/backend/backend_config.dart';
 import '../services/deep_link_service.dart';
 import '../services/error_reporter.dart';
 import '../services/push_service.dart';
@@ -29,6 +31,11 @@ import '../theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (BackendConfig.useFirestore) {
+    // Android reads the configuration from google-services.json, which push
+    // already depends on, so no generated options file is needed.
+    await Firebase.initializeApp();
+  }
   ErrorReporter.start();
   Analytics.start();
   await AppFonts.prepare();

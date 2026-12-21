@@ -69,6 +69,47 @@ node firebase/import.js firestore_import
 `categoryName`, `storeName`, `childIds`, `discountPercent`, `inStock` and a
 `tokens[]` array for keyword search all come out pre-computed.
 
+## Phase 1 — catalogue read path (code is in this branch)
+
+The switch is a build flag, not a code edit:
+
+```bash
+flutter run --dart-define=BACKEND=firebase          # Firestore catalogue
+flutter build apk --dart-define=BACKEND=firebase    # release build
+```
+
+Default is still `supabase`, so nothing that has not been ported changes
+behaviour and CI keeps testing the old path.
+
+What the Firestore path does (`lib/services/backend/firestore_catalogue.dart`):
+
+| Concern | Supabase today | Firestore now |
+| --- | --- | --- |
+| Category shelf | `select … from categories order by name` | one `where(isActive)` query, id tree resolved in the provider |
+| Browse | `rpc('browse_products')` with recursive sub-category CTE | `whereIn(categoryId, ids)` + `orderBy` + `limit`, one index per sort |
+| Total count | `count(*) over()` in the same query | `query.count()` aggregation, falls back to page length |
+| Paging | `LIMIT/OFFSET` | read `limit(page * pageSize)`, drop the first `(page-1) * pageSize` |
+| Offers / in-stock filters | SQL `where` | applied in Dart to the page (avoids an index per combination) |
+| Search | `rpc('search_products')` with `tsv` + fuzzy | `nameLower` prefix range, then a `tokens` `array-contains` fallback |
+| Home sample | one query per top-level category (~100 reads) | one 60-doc page, grouped on the client (60 reads) |
+| Inventory realtime | Postgres channel | not yet — no listener in phase 1 |
+
+**Spark budget with this implementation:** a home load is ~60 product reads plus
+~58 category reads (the whole category collection is small). That is ~120 reads,
+so **~400 home loads/day** on the 50,000 free reads. Any real traffic needs
+Blaze; caching the category list would cut it to ~60.
+
+Known gaps, in the order they should be closed:
+
+1. Search only matches a prefix or a single token. Typesense replaces it in
+   phase 5; until then a mid-word search ("pple" for "apple") finds nothing.
+2. Offers/in-stock filters shrink a page after it was read, so a filtered page
+   can be short.
+3. `getProductById` still reads from the already-loaded lists, so deep links to a
+   product outside the current page open empty. A `doc(id).get()` is needed.
+4. Reviews, cart, orders, wishlist, wallet, seller and delivery screens are still
+   on Supabase.
+
 ## Order of work
 
 1. **Phase 0** (you, console): the five items above.

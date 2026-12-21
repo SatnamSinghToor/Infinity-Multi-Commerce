@@ -10,6 +10,9 @@ import 'package:supabase/supabase.dart'
     show PostgresChangeEvent, RealtimeChannel;
 
 import '../models/product.dart';
+import '../services/backend/backend_config.dart';
+import '../services/backend/catalogue_backend.dart';
+import '../services/backend/firestore_catalogue.dart';
 import '../services/error_reporter.dart';
 import '../services/supabase_service.dart';
 
@@ -144,6 +147,13 @@ class ProductProvider extends ChangeNotifier {
 
   Map<String, List<String>> _subCategories = {};
 
+  /// Child category ids per parent id. Firestore cannot express "this category
+  /// and everything under it" in one filter, so the provider resolves the tree
+  /// and hands the backend an explicit id list.
+  Map<String, List<String>> _childIdsByParentId = {};
+
+  CatalogueBackend get _catalogue => FirestoreCatalogue.instance;
+
   ProductProvider({bool autoload = true}) {
     if (autoload) {
       _loadFromSupabase();
@@ -152,6 +162,8 @@ class ProductProvider extends ChangeNotifier {
   }
 
   void _watchInventory() {
+    // The Postgres channel means nothing on Firestore; a listener comes later.
+    if (BackendConfig.useFirestore) return;
     _productsChannel = SupabaseService.client
         .channel('products-inventory')
         .onPostgresChanges(
@@ -281,6 +293,18 @@ class ProductProvider extends ChangeNotifier {
     int page = 1,
     int pageSize = pageSize,
   }) async {
+    if (BackendConfig.useFirestore) {
+      return _firestoreBrowse(
+        categoryName: categoryName,
+        subCategory: subCategory,
+        sellerId: sellerId,
+        offersOnly: offersOnly,
+        inStockOnly: inStockOnly,
+        sort: sort,
+        page: page,
+        pageSize: pageSize,
+      );
+    }
     final params = <String, dynamic>{
       'p_page': page,
       'p_page_size': pageSize,
@@ -323,6 +347,19 @@ class ProductProvider extends ChangeNotifier {
     int pageSize = pageSize,
   }) async {
     if (query.trim().isEmpty) return const ProductPage([], 0);
+    if (BackendConfig.useFirestore) {
+      return _firestoreSearch(
+        query,
+        categoryName: categoryName,
+        subCategory: subCategory,
+        categoryId: categoryId,
+        offersOnly: offersOnly,
+        inStockOnly: inStockOnly,
+        sort: sort,
+        page: page,
+        pageSize: pageSize,
+      );
+    }
     final params = <String, dynamic>{
       'p_query': query.trim(),
       'p_page': page,
@@ -403,6 +440,96 @@ class ProductProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Category ids to query for a shelf: the leaf itself plus, when the caller
+  /// wants the whole group, every child id. `null` means "no category filter",
+  /// an empty list means "this category does not exist".
+  List<String>? _categoryIdsFor({
+    String? name,
+    String? categoryId,
+    required bool includeChildren,
+  }) {
+    final direct = categoryId?.trim() ?? '';
+    if (direct.isNotEmpty) {
+      if (!includeChildren) return <String>[direct];
+      return <String>[direct, ...?_childIdsByParentId[direct]];
+    }
+    final leaf = name?.trim() ?? '';
+    if (leaf.isEmpty || leaf == 'All') return null;
+    final id = _categoryIds[leaf];
+    if (id == null) return const <String>[];
+    if (!includeChildren) return <String>[id];
+    return <String>[id, ...?_childIdsByParentId[id]];
+  }
+
+  Future<ProductPage> _firestoreBrowse({
+    String? categoryName,
+    String? subCategory,
+    String? sellerId,
+    bool offersOnly = false,
+    bool inStockOnly = false,
+    String sort = 'relevance',
+    int page = 1,
+    int pageSize = ProductProvider.pageSize,
+  }) async {
+    final ids = _categoryIdsFor(
+      name: subCategory ?? categoryName,
+      includeChildren: subCategory == null,
+    );
+    if (ids != null && ids.isEmpty) return const ProductPage([], 0);
+    final result = await _catalogue.browse(
+      categoryIds: ids,
+      sellerId: sellerId,
+      sort: sort,
+      page: page,
+      pageSize: pageSize,
+      offersOnly: offersOnly,
+      inStockOnly: inStockOnly,
+    );
+    return _pageFromRows(_rowsWithTotal(result.rows, result.total));
+  }
+
+  Future<ProductPage> _firestoreSearch(
+    String query, {
+    String? categoryName,
+    String? subCategory,
+    String? categoryId,
+    bool offersOnly = false,
+    bool inStockOnly = false,
+    String sort = 'relevance',
+    int page = 1,
+    int pageSize = ProductProvider.pageSize,
+  }) async {
+    final directId = categoryId?.trim() ?? '';
+    final ids = _categoryIdsFor(
+      name: subCategory ?? categoryName,
+      categoryId: directId,
+      includeChildren: subCategory == null && directId.isEmpty,
+    );
+    if (ids != null && ids.isEmpty) return const ProductPage([], 0);
+    final result = await _catalogue.search(
+      query,
+      categoryIds: ids,
+      sort: sort,
+      page: page,
+      pageSize: pageSize,
+      offersOnly: offersOnly,
+      inStockOnly: inStockOnly,
+    );
+    return _pageFromRows(_rowsWithTotal(result.rows, result.total));
+  }
+
+  /// `_pageFromRows` reads the match count off the first row, which is the shape
+  /// the SQL function returned. Keep that contract for the Firestore path too.
+  List<Map<String, dynamic>> _rowsWithTotal(
+    List<Map<String, dynamic>> rows,
+    int total,
+  ) {
+    if (rows.isEmpty) return rows;
+    final copy = List<Map<String, dynamic>>.from(rows);
+    copy[0] = <String, dynamic>{...copy[0], 'total_count': total};
+    return copy;
+  }
+
   ProductPage _pageFromRows(dynamic rows) {
     final list = (rows as List).cast<Map<String, dynamic>>();
     // The first row carries the match count of the main query. Fuzzy rows the
@@ -453,17 +580,17 @@ class ProductProvider extends ChangeNotifier {
     _loadFailed = false;
     if (!silent) notifyListeners();
 
-    final client = SupabaseService.client;
-
     try {
       // The category shelf is decoration: if it is the thing that is broken,
       // let the products through anyway. A shop that hides its catalogue
       // because a chip lost its photo is worse than a shop with one chip.
-      final categoryRows = await client
-          .from('categories')
-          .select('id, name, parent_id, sort_order, image_url, icon_url')
-          .eq('is_active', true)
-          .order('name');
+      final categoryRows = BackendConfig.useFirestore
+          ? await _catalogue.categoryRows()
+          : await SupabaseService.client
+                .from('categories')
+                .select('id, name, parent_id, sort_order, image_url, icon_url')
+                .eq('is_active', true)
+                .order('name');
 
       final topRows = categoryRows
           .where((row) => row['parent_id'] == null)
@@ -476,6 +603,14 @@ class ProductProvider extends ChangeNotifier {
         for (final row in categoryRows)
           row['name'] as String: row['id'] as String,
       };
+
+      _childIdsByParentId = {};
+      for (final row in categoryRows) {
+        final parentId = row['parent_id'] as String?;
+        final id = row['id'] as String?;
+        if (parentId == null || id == null) continue;
+        (_childIdsByParentId[parentId] ??= <String>[]).add(id);
+      }
 
       final parentNames = {
         for (final row in topRows) row['id'] as String: row['name'] as String,
@@ -546,6 +681,23 @@ class ProductProvider extends ChangeNotifier {
   /// A small sample per top-level category, so the home sections have
   /// something to show without downloading the whole catalogue.
   Future<_HomeSample> _loadHomeProducts() async {
+    if (BackendConfig.useFirestore) {
+      // Firestore bills per document read, so the per-category sample (one
+      // query per shelf) would cost ~100 reads per home load. One page of the
+      // newest products, grouped by category on the client, is 60.
+      try {
+        final page = await fetchProducts(page: 1, pageSize: homeSize);
+        if (page.products.isEmpty) {
+          return const _HomeSample(
+            <Product>[],
+            error: 'The catalogue is empty in Firestore',
+          );
+        }
+        return _HomeSample(page.products);
+      } catch (e, stack) {
+        return _HomeSample(const <Product>[], error: '$e', stack: stack);
+      }
+    }
     final parents = _categories.skip(1).toList();
     String? failure;
     StackTrace? failureStack;
