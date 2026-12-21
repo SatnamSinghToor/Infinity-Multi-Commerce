@@ -10,6 +10,7 @@ import 'package:supabase/supabase.dart'
     show PostgresChangeEvent, RealtimeChannel;
 
 import '../models/product.dart';
+import '../services/error_reporter.dart';
 import '../services/supabase_service.dart';
 
 class HomeChip {
@@ -88,6 +89,15 @@ class ProductPage {
   bool get hasMore => products.length < total;
 }
 
+/// One home sample, plus the first failure when all of them came back empty.
+class _HomeSample {
+  final List<Product> products;
+  final String? error;
+  final StackTrace? stack;
+
+  const _HomeSample(this.products, {this.error, this.stack});
+}
+
 class ProductProvider extends ChangeNotifier {
   /// Products per request. The server clamps this between 1 and 60.
   static const int pageSize = 24;
@@ -102,6 +112,7 @@ class ProductProvider extends ChangeNotifier {
   bool _usingLiveData = false;
 
   bool _loadFailed = false;
+  String? _loadError;
   RealtimeChannel? _productsChannel;
   Timer? _inventoryDebounce;
 
@@ -173,6 +184,10 @@ class ProductProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   bool get usingLiveData => _usingLiveData;
   bool get loadFailed => _loadFailed;
+
+  /// The last load failure, short and technical, for the debug banner and for
+  /// anyone reading the logs. Never a substitute for the friendly copy.
+  String? get loadError => _loadError;
   String get selectedCategory => _selectedCategory;
   String? get selectedBrand => _selectedBrand;
   String get searchQuery => _searchQuery;
@@ -438,9 +453,12 @@ class ProductProvider extends ChangeNotifier {
     _loadFailed = false;
     if (!silent) notifyListeners();
 
-    try {
-      final client = SupabaseService.client;
+    final client = SupabaseService.client;
 
+    try {
+      // The category shelf is decoration: if it is the thing that is broken,
+      // let the products through anyway. A shop that hides its catalogue
+      // because a chip lost its photo is worse than a shop with one chip.
       final categoryRows = await client
           .from('categories')
           .select('id, name, parent_id, sort_order, image_url, icon_url')
@@ -493,17 +511,32 @@ class ProductProvider extends ChangeNotifier {
         Iconsax.category_copy,
         ...categoryNames.map(_iconForCategory),
       ];
+    } catch (e, stack) {
+      debugPrint('Loading categories failed, keeping the shelves: $e');
+      unawaited(ErrorReporter.report(e, stack, source: 'catalogue.categories'));
+    }
 
-      _homeProducts = await _loadHomeProducts();
-
+    // Products are the shop. Only their own failure marks the load as failed.
+    final sample = await _loadHomeProducts();
+    if (sample.error != null) {
+      _loadFailed = true;
+      _loadError = sample.error;
+      debugPrint('Supabase product load failed: ${sample.error}');
+      unawaited(
+        ErrorReporter.report(
+          Exception(sample.error),
+          sample.stack,
+          source: 'catalogue.products',
+        ),
+      );
+    } else {
+      _homeProducts = sample.products;
       _usingLiveData = true;
+      _loadError = null;
 
       if (_selectedCategory != 'All' || _selectedBrand != null) {
         await _refreshListing(silent: true);
       }
-    } catch (e) {
-      _loadFailed = true;
-      debugPrint('Supabase product load failed: $e');
     }
 
     if (!silent) _isLoading = false;
@@ -512,8 +545,10 @@ class ProductProvider extends ChangeNotifier {
 
   /// A small sample per top-level category, so the home sections have
   /// something to show without downloading the whole catalogue.
-  Future<List<Product>> _loadHomeProducts() async {
+  Future<_HomeSample> _loadHomeProducts() async {
     final parents = _categories.skip(1).toList();
+    String? failure;
+    StackTrace? failureStack;
     Future<List<Product>> sample({
       String? category,
       int size = homeSize,
@@ -525,24 +560,29 @@ class ProductProvider extends ChangeNotifier {
           pageSize: size,
         );
         return page.products;
-      } catch (e) {
+      } catch (e, stack) {
+        failure ??= '$e';
+        failureStack ??= stack;
         debugPrint('Home sample failed for ${category ?? 'All'}: $e');
         return const <Product>[];
       }
     }
 
-    if (parents.isEmpty) return sample(size: homeSize);
+    final pages = parents.isEmpty
+        ? <List<Product>>[await sample(size: homeSize)]
+        : await Future.wait([
+            sample(size: 24),
+            for (final name in parents) sample(category: name, size: 8),
+          ]);
 
-    final pages = await Future.wait([
-      sample(size: 24),
-      for (final name in parents) sample(category: name, size: 8),
-    ]);
     final seen = <String>{};
-    return [
+    final products = <Product>[
       for (final page in pages)
         for (final product in page)
           if (seen.add(product.id)) product,
     ];
+    if (products.isNotEmpty) return _HomeSample(products);
+    return _HomeSample(const <Product>[], error: failure, stack: failureStack);
   }
 
   IconData _iconForCategory(String name) {

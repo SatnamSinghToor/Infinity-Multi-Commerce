@@ -9,6 +9,7 @@ import '../widgets/app_network_image.dart';
 import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:infinity/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -1164,6 +1165,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
     final failed = productProvider.loadFailed;
+    final reason = failed && kDebugMode ? productProvider.loadError ?? '' : '';
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
       child: Column(
@@ -1204,6 +1206,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
+            // Debug builds say what actually broke; the shop itself keeps the
+            // friendly line above it.
+            if (reason.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                reason,
+                textAlign: TextAlign.center,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  fontSize: 10,
+                  color: Colors.grey[500],
+                ),
+              ),
+            ],
           ],
         ],
       ),
