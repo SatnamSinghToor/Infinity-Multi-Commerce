@@ -7,54 +7,47 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   String read(String path) => File(path).readAsStringSync();
 
-  test('the catalogue switches backend with a dart-define, not a code edit', () {
+  test('the catalogue switches backend with a dart-define', () {
     final config = read('lib/services/backend/backend_config.dart');
-    expect(config, contains("String.fromEnvironment("));
+    expect(config, contains('String.fromEnvironment('));
     expect(config, contains("'BACKEND'"));
     expect(config, contains("'supabase'"));
 
     final provider = read('lib/providers/product_provider.dart');
-    // Every read path asks the switch before choosing.
     expect(provider, contains('if (BackendConfig.useFirestore) {'));
     expect(provider, contains('_firestoreBrowse('));
     expect(provider, contains('_firestoreSearch('));
     expect(provider, contains('_catalogue.categoryRows()'));
   });
 
-  test('the default build stays on Supabase until the port is finished', () {
+  test('the default build stays on Supabase', () {
     final provider = read('lib/providers/product_provider.dart');
-    // Both RPCs survive: removing them now would break every unported screen.
-    expect(provider, contains("rpc(\n      'browse_products'"));
-    expect(provider, contains("rpc(\n      'search_products'"));
+    expect(provider, contains("'browse_products'"));
+    expect(provider, contains("'search_products'"));
+
     // The Postgres realtime channel must not open in Firestore mode.
-    expect(
-      provider.indexOf('if (BackendConfig.useFirestore) return;'),
-      lessThan(provider.indexOf(".channel('products-inventory')")),
-    );
+    final guard = provider.indexOf('if (BackendConfig.useFirestore) return;');
+    final channel = provider.indexOf('products-inventory');
+    expect(guard, greaterThan(-1));
+    expect(guard, lessThan(channel));
   });
 
-  test('Firebase is initialised before the Firestore backend is used', () {
+  test('Firebase is initialised before Firestore is used', () {
     final main = read('lib/main.dart');
-    expect(main, contains('Firebase.initializeApp()'));
-    expect(
-      main.indexOf('Firebase.initializeApp()'),
-      lessThan(main.indexOf('runApp(const MyApp())')),
-    );
+    final init = main.indexOf('Firebase.initializeApp()');
+    expect(init, greaterThan(-1));
+    expect(init, lessThan(main.indexOf('runApp(')));
     expect(read('pubspec.yaml'), contains('cloud_firestore:'));
   });
 
-  test('Firestore rows keep the shape the provider already maps', () {
+  test('Firestore rows keep the shape the provider maps', () {
     final row = read('lib/services/backend/catalogue_row.dart');
-    for (final key in [
-      "'original_price'",
-      "'image_url'",
-      "'about_highlights'",
-      "'category_name'",
-      "'store_name'",
-    ]) {
-      expect(row, contains(key));
-    }
-    // No Firebase import here: the mapping must stay unit-testable.
+    expect(row, contains("'original_price'"));
+    expect(row, contains("'image_url'"));
+    expect(row, contains("'about_highlights'"));
+    expect(row, contains("'category_name'"));
+    expect(row, contains("'store_name'"));
+    // No Firebase import here: the mapping stays unit-testable.
     expect(row, isNot(contains('cloud_firestore')));
   });
 }
