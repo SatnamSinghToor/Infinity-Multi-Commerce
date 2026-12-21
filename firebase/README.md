@@ -81,6 +81,15 @@ flutter build apk --dart-define=BACKEND=firebase    # release build
 Default is still `supabase`, so nothing that has not been ported changes
 behaviour and CI keeps testing the old path.
 
+A release build takes the same value from a **repository variable**, so the
+switch does not need a code change:
+
+> Settings → Secrets and variables → Actions → Variables → `BACKEND=firebase`
+
+Then the next Release run builds the APK/AAB with `--dart-define=BACKEND=firebase`
+(`.github/workflows/release.yml`). Leave the variable unset and every build stays
+on Supabase.
+
 What the Firestore path does (`lib/services/backend/firestore_catalogue.dart`):
 
 | Concern | Supabase today | Firestore now |
