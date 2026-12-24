@@ -16,3 +16,12 @@
 
 
 -keep class io.flutter.plugins.sharedpreferences.** { *; }
+
+# WorkManager / Room generated implementations (release minify crash fix)
+-keep class androidx.work.** { *; }
+-keep class * extends androidx.work.WorkDatabase { *; }
+-keep class * extends androidx.work.ListenableWorker { <init>(...); }
+-keep class * extends androidx.work.CoroutineWorker { <init>(...); }
+-keep class * extends androidx.room.RoomDatabase { <init>(); *; }
+-keep class * extends androidx.room.RoomDatabase_Impl { *; }
+-keep class androidx.room.RoomDatabase_Impl { *; }
