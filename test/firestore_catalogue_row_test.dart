@@ -60,6 +60,33 @@ void main() {
       expect(row['stock'], 3);
       expect(row['rating'], 4.4);
     });
+
+    test('reads the snake_case document the live import wrote', () {
+      final row = productRowFromFirestore('p4', <String, dynamic>{
+        'name': 'Dr Trust USA Blood Glucose Meter',
+        'price': 1299,
+        'mrp': 1299,
+        'discount_price': 899,
+        'stock': 100,
+        'rating': null,
+        'is_veg': null,
+        'is_active': true,
+        'category_id': 'c9',
+        'seller_id': 's1',
+        'image_url': 'https://x/glucose.webp',
+        'image_urls': <String>['https://x/glucose.webp'],
+      });
+
+      expect(row['price'], 899);
+      expect(row['original_price'], 1299);
+      expect(row['discount_percent'], 31);
+      expect(row['image_url'], 'https://x/glucose.webp');
+      expect(row['category_id'], 'c9');
+      expect(row['seller_id'], 's1');
+      expect(row['stock'], 100);
+      expect(row['rating'], 0);
+      expect(row['is_veg'], false);
+    });
   });
 
   group('categoryRowFromFirestore', () {

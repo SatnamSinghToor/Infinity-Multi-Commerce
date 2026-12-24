@@ -7,18 +7,19 @@ import 'catalogue_row.dart';
 
 /// Reads the catalogue out of Firestore.
 ///
-/// Three differences from the Postgres version matter, and are deliberate:
+/// The catalogue is small (a few hundred products) and the live collection was
+/// imported with Postgres column names (`is_active`, `category_id`, `price`,
+/// `discount_price` ...). Filtering and sorting therefore happen in Dart on one
+/// cached snapshot instead of inside the query:
 ///
-/// * **No offset paging.** Firestore has no cheap `OFFSET`, so a page is read as
-///   `limit(page * pageSize)` and the first `(page-1) * pageSize` rows are
-///   dropped. It costs more reads on deep pages, which the UI's "load more" is
-///   tuned for (`pageSize` 24).
-/// * **One array filter per query.** `offersOnly` and `inStockOnly` are applied
-///   to the page in Dart instead of adding a `where`, which would need a
-///   composite index per filter/order combination.
-/// * **Search is prefix or token, not substring.** Firestore cannot do `LIKE
-///   '%x%'`. Until Typesense is wired (phase 5) search matches a name prefix
-///   first, then falls back to a token match.
+/// * **No composite indexes needed.** `where(is_active) + whereIn(categoryId)
+///   + orderBy(sortField)` needs one index per filter/sort pair, and none of
+///   them are deployed on the project, so every such query fails with
+///   `FAILED_PRECONDITION: The query requires an index`.
+/// * **No offset paging.** A page is a `skip/take` slice of the sorted rows.
+/// * **Search is substring, case-insensitive**, with a token fallback.
+/// * The snapshot is cached for a short while so the shelves, the tabs and the
+///   search box do not re-read the whole collection on every keystroke.
 class FirestoreCatalogue implements CatalogueBackend {
   FirestoreCatalogue({FirebaseFirestore? firestore})
     : _db = firestore ?? FirebaseFirestore.instance;
@@ -27,21 +28,22 @@ class FirestoreCatalogue implements CatalogueBackend {
 
   final FirebaseFirestore _db;
 
-  /// Firestore allows at most 30 values in one `whereIn`.
-  static const int _whereInLimit = 30;
+  static const Duration _cacheTtl = Duration(minutes: 2);
+
+  List<Map<String, dynamic>>? _activeCache;
+  DateTime? _activeCacheAt;
 
   CollectionReference<Map<String, dynamic>> get _products =>
       _db.collection('products');
 
   @override
   Future<List<Map<String, dynamic>>> categoryRows() async {
-    final query = _db
-        .collection('categories')
-        .where('isActive', isEqualTo: true);
-    final snapshot = await query.get();
+    final snapshot = await _db.collection('categories').get();
     final rows = <Map<String, dynamic>>[];
     for (final doc in snapshot.docs) {
-      rows.add(categoryRowFromFirestore(doc.id, doc.data()));
+      final data = doc.data();
+      if (_isActive(data) != true) continue;
+      rows.add(categoryRowFromFirestore(doc.id, data));
     }
     // The Supabase query was ordered by name; keep that so the shelf order and
     // the tests that read it do not change with the backend.
@@ -59,29 +61,29 @@ class FirestoreCatalogue implements CatalogueBackend {
     bool offersOnly = false,
     bool inStockOnly = false,
   }) async {
-    final scoped = _applyFilters(
-      _products.where('isActive', isEqualTo: true),
-      categoryIds: categoryIds,
-      sellerId: sellerId,
-    );
-    final ordered = scoped.orderBy(
-      _sortField(sort),
-      descending: _sortDescending(sort),
-    );
-    final skip = (page - 1) * pageSize;
-    final snapshot = await ordered.limit(skip + pageSize).get();
-    final rows = <Map<String, dynamic>>[];
-    for (final doc in snapshot.docs.skip(skip)) {
-      rows.add(productRowFromFirestore(doc.id, doc.data()));
+    final all = await _activeProductRows();
+    var rows = _filterByCategory(all, categoryIds);
+    final cleanSeller = sellerId?.trim() ?? '';
+    if (cleanSeller.isNotEmpty) {
+      rows = [
+        for (final row in rows)
+          if (row['seller_id'] == cleanSeller) row,
+      ];
     }
-    final filtered = _applyRowFilters(rows, offersOnly, inStockOnly);
-    return CataloguePage(filtered, await _count(ordered, filtered.length));
+    rows = _applyRowFilters(rows, offersOnly, inStockOnly);
+    final sorted = List<Map<String, dynamic>>.from(rows)..sort(_comparator(sort));
+    final skip = (page - 1) * pageSize;
+    final pageRows = skip >= sorted.length
+        ? const <Map<String, dynamic>>[]
+        : sorted.skip(skip).take(pageSize).toList();
+    return CataloguePage(pageRows, sorted.length);
   }
 
   @override
   Future<CataloguePage> search(
     String query, {
     List<String>? categoryIds,
+    String? sellerId,
     String sort = 'relevance',
     int page = 1,
     int pageSize = 24,
@@ -91,56 +93,73 @@ class FirestoreCatalogue implements CatalogueBackend {
     final clean = query.trim().toLowerCase();
     if (clean.isEmpty) return const CataloguePage(<Map<String, dynamic>>[], 0);
 
-    QuerySnapshot<Map<String, dynamic>> snapshot = await _products
-        .where('isActive', isEqualTo: true)
-        .where('nameLower', isGreaterThanOrEqualTo: clean)
-        .where('nameLower', isLessThan: '$clean\uf8ff')
-        .orderBy('nameLower')
-        .limit(page * pageSize)
-        .get();
-
-    if (snapshot.docs.isEmpty) {
-      // Nothing starts with the query: fall back to the first word as a token,
-      // which is what the export pre-computed for this purpose.
-      final word = clean.split(RegExp(r'\s+')).first;
-      snapshot = await _products
-          .where('isActive', isEqualTo: true)
-          .where('tokens', arrayContains: word)
-          .limit(page * pageSize)
-          .get();
+    final all = await _activeProductRows();
+    var matches = [
+      for (final row in all)
+        if ('${row['name'] ?? ''}'.toLowerCase().contains(clean)) row,
+    ];
+    if (matches.isEmpty) {
+      // Nothing contains the whole phrase: try every word on its own, which is
+      // the token fallback the Postgres search had.
+      final words = clean
+          .split(RegExp(r'\s+'))
+          .where((word) => word.length > 2)
+          .toList();
+      if (words.isNotEmpty) {
+        matches = [
+          for (final row in all)
+            if (words.any(
+              (word) => '${row['name'] ?? ''}'.toLowerCase().contains(word),
+            ))
+              row,
+        ];
+      }
     }
-
-    final rows = <Map<String, dynamic>>[];
-    for (final doc in snapshot.docs) {
-      rows.add(productRowFromFirestore(doc.id, doc.data()));
-    }
-    // Category and the two "only" switches are cheap to apply here and would
-    // otherwise need an index per combination.
-    final scoped = _filterByCategory(rows, categoryIds);
-    final filtered = _applyRowFilters(scoped, offersOnly, inStockOnly);
-    filtered.sort((a, b) => '${a['name']}'.compareTo('${b['name']}'));
-    final skip = (page - 1) * pageSize;
-    final pageRows = filtered.skip(skip).take(pageSize).toList();
-    return CataloguePage(pageRows, filtered.length);
-  }
-
-  Query<Map<String, dynamic>> _applyFilters(
-    Query<Map<String, dynamic>> query, {
-    List<String>? categoryIds,
-    String? sellerId,
-  }) {
-    var result = query;
-    if (categoryIds != null && categoryIds.isNotEmpty) {
-      result = result.where(
-        'categoryId',
-        whereIn: categoryIds.take(_whereInLimit).toList(),
-      );
-    }
+    var rows = _filterByCategory(matches, categoryIds);
     final cleanSeller = sellerId?.trim() ?? '';
     if (cleanSeller.isNotEmpty) {
-      result = result.where('sellerId', isEqualTo: cleanSeller);
+      rows = [
+        for (final row in rows)
+          if (row['seller_id'] == cleanSeller) row,
+      ];
     }
-    return result;
+    rows = _applyRowFilters(rows, offersOnly, inStockOnly);
+    final sorted = List<Map<String, dynamic>>.from(rows)
+      ..sort((a, b) => '${a['name']}'.compareTo('${b['name']}'));
+    final skip = (page - 1) * pageSize;
+    final pageRows = skip >= sorted.length
+        ? const <Map<String, dynamic>>[]
+        : sorted.skip(skip).take(pageSize).toList();
+    return CataloguePage(pageRows, sorted.length);
+  }
+
+  /// Every active product row, read once and cached for [_cacheTtl].
+  Future<List<Map<String, dynamic>>> _activeProductRows() async {
+    final cached = _activeCache;
+    final cachedAt = _activeCacheAt;
+    if (cached != null &&
+        cachedAt != null &&
+        DateTime.now().difference(cachedAt) < _cacheTtl) {
+      return cached;
+    }
+    final snapshot = await _products.get();
+    final rows = <Map<String, dynamic>>[];
+    for (final doc in snapshot.docs) {
+      final data = doc.data();
+      if (_isActive(data) == false) continue;
+      rows.add(productRowFromFirestore(doc.id, data));
+    }
+    _activeCache = rows;
+    _activeCacheAt = DateTime.now();
+    return rows;
+  }
+
+  /// `is_active` is the column name in the live import, `isActive` in the
+  /// planned export. A document with neither is treated as active.
+  static bool? _isActive(Map<String, dynamic> data) {
+    final value = data['is_active'] ?? data['isActive'];
+    if (value is bool) return value;
+    return null;
   }
 
   List<Map<String, dynamic>> _filterByCategory(
@@ -181,37 +200,58 @@ class FirestoreCatalogue implements CatalogueBackend {
     return result;
   }
 
-  Future<int> _count(Query<Map<String, dynamic>> query, int fallback) async {
-    try {
-      final snapshot = await query.count().get();
-      return snapshot.count ?? fallback;
-    } catch (_) {
-      // Aggregation is a paid-tier nicety in some SDK versions; a page without
-      // a total still renders, it just stops saying "x of y".
-      return fallback;
+  Comparator<Map<String, dynamic>> _comparator(String sort) {
+    double number(Map<String, dynamic> row, String key) {
+      final value = row[key];
+      if (value is num) return value.toDouble();
+      if (value is String) return double.tryParse(value) ?? 0;
+      return 0;
     }
-  }
 
-  String _sortField(String sort) {
+    DateTime date(Map<String, dynamic> row) {
+      final value = row['created_at'];
+      if (value is Timestamp) return value.toDate();
+      if (value is DateTime) return value;
+      final text = '${value ?? ''}'.replaceFirst(' ', 'T');
+      return DateTime.tryParse(text) ??
+          DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+    }
+
+    int byName(Map<String, dynamic> a, Map<String, dynamic> b) =>
+        '${a['name'] ?? ''}'.compareTo('${b['name'] ?? ''}');
+
     switch (sort) {
       case 'price_low':
+        return (a, b) {
+          final cmp = number(a, 'price').compareTo(number(b, 'price'));
+          return cmp != 0 ? cmp : byName(a, b);
+        };
       case 'price_high':
-        return 'price';
+        return (a, b) {
+          final cmp = number(b, 'price').compareTo(number(a, 'price'));
+          return cmp != 0 ? cmp : byName(a, b);
+        };
       case 'rating':
-        return 'rating';
-      case 'discount':
-        return 'discountPercent';
       case 'popular':
-        // There is no `popularity` field in the export yet; rating is the
-        // closest field that every document actually has. A missing field in
-        // `orderBy` would silently empty the whole listing.
-        return 'rating';
+        return (a, b) {
+          final cmp = number(b, 'rating').compareTo(number(a, 'rating'));
+          return cmp != 0 ? cmp : byName(a, b);
+        };
+      case 'discount':
+        return (a, b) {
+          final cmp = number(
+            b,
+            'discount_percent',
+          ).compareTo(number(a, 'discount_percent'));
+          return cmp != 0 ? cmp : byName(a, b);
+        };
       case 'newest':
       case 'relevance':
       default:
-        return 'createdAt';
+        return (a, b) {
+          final cmp = date(b).compareTo(date(a));
+          return cmp != 0 ? cmp : byName(a, b);
+        };
     }
   }
-
-  bool _sortDescending(String sort) => sort != 'price_low';
 }
