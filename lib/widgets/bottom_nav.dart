@@ -69,8 +69,8 @@ class BottomNavWidget extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             SizedBox(
-                              width: 27,
-                              height: 25,
+                              width: 25,
+                              height: 23,
                               child: CustomPaint(
                                 painter: _NavIconPainter(
                                   icon: _NavIcon.values[index],
@@ -89,7 +89,7 @@ class BottomNavWidget extends StatelessWidget {
                                 color: selected
                                     ? tokens.textPrimary
                                     : idleLabel,
-                                fontSize: 11.5,
+                                fontSize: 10.6,
                                 height: 1.3,
                                 fontWeight: selected
                                     ? FontWeight.w600

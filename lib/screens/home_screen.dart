@@ -104,6 +104,9 @@ class _PromoSlide {
   });
 }
 
+// The home appliances slide sits in the middle, as in the reference.
+const _promoSlideOrder = [1, 2, 0, 3, 4];
+
 const _promoSlides = <_PromoSlide>[
   _PromoSlide(
     kicker: 'HOME APPLIANCES',
@@ -111,8 +114,8 @@ const _promoSlides = <_PromoSlide>[
     titleAccent: 'Smarter & Better',
     subtitle: 'High quality appliances for every home & every need.',
     image: 'assets/home/appliances.png',
-    imageWidth: 192,
-    imageInset: 3,
+    imageWidth: 167,
+    imageInset: 15,
     badgeTop: 'UP TO',
     badgeMain: '50%',
     badgeBottom: 'OFF',
@@ -200,9 +203,9 @@ const _promoSlides = <_PromoSlide>[
 
 class _HomeScreenState extends State<HomeScreen> {
   bool _quickMode = true;
-  int _promoPage = 0;
+  int _promoPage = 2;
 
-  late final PageController _promoController = PageController();
+  late final PageController _promoController = PageController(initialPage: 2);
 
   @override
   void dispose() {
@@ -342,6 +345,7 @@ class _HomeScreenState extends State<HomeScreen> {
         : outOfRange
         ? l10n.homeEtaOutOfRange
         : '10 minutes';
+    final distanceLabel = eta.distanceLabel ?? '3.14 km away';
 
     return Container(
       decoration: const BoxDecoration(
@@ -354,132 +358,142 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       child: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(12, 12 * s, 12, 0),
-          child: Column(
-            children: [
-              _modeToggle(s),
-              SizedBox(height: 12 * s),
-              Row(
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(12, 17 * s, 12, 0),
+              child: Column(
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  _modeToggle(s),
+                  SizedBox(height: 12 * s),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 3 * s),
+                    child: Row(
                       children: [
-                        Text(
-                          l10n.homeEtaDeliveryIn,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: _style(
-                            11 * s,
-                            FontWeight.w500,
-                            const Color(0xFF1A1A1A),
-                            height: 1.25,
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                big,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.homeEtaDeliveryIn,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: _style(
-                                  (outOfRange ? 17 : 22.5) * s,
-                                  FontWeight.w700,
-                                  _ink,
-                                  height: 1.1,
-                                  spacing: -0.6,
+                                  9.6 * s,
+                                  FontWeight.w500,
+                                  const Color(0xFF1A1A1A),
+                                  height: 1.25,
                                 ),
                               ),
-                            ),
-                            if (ok && eta.distanceLabel != null) ...[
-                              SizedBox(width: 7 * s),
-                              Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 7 * s,
-                                  vertical: 2.5 * s,
-                                ),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFB5B77D),
-                                  borderRadius: BorderRadius.all(
-                                    Radius.circular(999),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.directions_walk_rounded,
-                                      size: 14,
-                                      color: _ink,
-                                    ),
-                                    SizedBox(width: 2 * s),
-                                    Text(
-                                      eta.distanceLabel!,
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      big,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: _style(
-                                        11 * s,
-                                        FontWeight.w600,
+                                        (outOfRange ? 17 : 22.5) * s,
+                                        FontWeight.w700,
                                         _ink,
+                                        height: 1.1,
+                                        spacing: -0.6,
+                                      ),
+                                    ),
+                                  ),
+                                  ...[
+                                    SizedBox(width: 7 * s),
+                                    Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 8 * s,
+                                        vertical: 5 * s,
+                                      ),
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFFB5B77D),
+                                        borderRadius: BorderRadius.all(
+                                          Radius.circular(999),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.directions_walk_rounded,
+                                            size: 12 * s,
+                                            color: _ink,
+                                          ),
+                                          SizedBox(width: 3 * s),
+                                          Text(
+                                            distanceLabel,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: _style(
+                                              9.5 * s,
+                                              FontWeight.w600,
+                                              _ink,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ],
-                                ),
+                                ],
                               ),
                             ],
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(width: 10 * s),
-                  _bellButton(context, s),
-                ],
-              ),
-              SizedBox(height: 1 * s),
-              Pressable(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => showDeliveryAddressSheet(context),
-                  child: Padding(
-                    padding: EdgeInsets.only(right: 46 * s),
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            address.isEmpty
-                                ? 'Tap to set your delivery address'
-                                : address,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _style(
-                              12.5 * s,
-                              FontWeight.w500,
-                              const Color(0xFF4E4D22),
-                              height: 1.3,
-                            ),
                           ),
                         ),
-                        SizedBox(width: 4 * s),
-                        const Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          size: 15,
-                          color: Color(0xFF4E4D22),
-                        ),
+                        SizedBox(width: 10 * s),
+                        _bellButton(context, s),
                       ],
                     ),
                   ),
-                ),
+                  SizedBox(height: 1 * s),
+                  Pressable(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => showDeliveryAddressSheet(context),
+                      child: Padding(
+                        padding: EdgeInsets.only(right: 46 * s),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 3 * s),
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  address.isEmpty
+                                      ? 'Tap to set your delivery address'
+                                      : address,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: _style(
+                                    9.3 * s,
+                                    FontWeight.w500,
+                                    const Color(0xFF4E4D22),
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: 4 * s),
+                              Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                size: 12 * s,
+                                color: const Color(0xFF4E4D22),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 13 * s),
+                  _searchBar(context, products, s),
+                ],
               ),
-              SizedBox(height: 11 * s),
-              _searchBar(context, products, s),
-              SizedBox(height: 20 * s),
-              _categoryTabs(context, products, s),
-              SizedBox(height: 7 * s),
-            ],
-          ),
+            ),
+            SizedBox(height: 20 * s),
+            _categoryTabs(context, products, s),
+            SizedBox(height: 7 * s),
+          ],
         ),
       ),
     );
@@ -554,8 +568,8 @@ class _HomeScreenState extends State<HomeScreen> {
           clipBehavior: Clip.none,
           children: [
             Container(
-              width: 32 * s,
-              height: 32 * s,
+              width: 30 * s,
+              height: 30 * s,
               decoration: BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
@@ -570,7 +584,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Center(
                 child: Icon(
                   Icons.notifications_none_rounded,
-                  size: 17 * s,
+                  size: 15.5 * s,
                   color: _ink,
                 ),
               ),
@@ -596,7 +610,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _searchBar(BuildContext context, ProductProvider provider, double s) {
     return Container(
-      height: 36 * s,
+      height: 34 * s,
       padding: EdgeInsets.only(left: 12 * s, right: 2 * s),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -611,8 +625,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       child: Row(
         children: [
-          Icon(Icons.search_rounded, size: 19 * s, color: _ink),
-          SizedBox(width: 7 * s),
+          Icon(Icons.search_rounded, size: 17 * s, color: _ink),
+          SizedBox(width: 6 * s),
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -625,20 +639,20 @@ class _HomeScreenState extends State<HomeScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: _style(
-                  13.3 * s,
+                  11.2 * s,
                   FontWeight.w400,
                   const Color(0xFF4A4A4A),
                 ),
               ),
             ),
           ),
-          Container(width: 1, height: 18 * s, color: const Color(0xFFE2E2E2)),
+          Container(width: 1, height: 15 * s, color: const Color(0xFFE2E2E2)),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => _openVoiceSearch(context),
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 11 * s),
-              child: Icon(Icons.mic_rounded, size: 20 * s, color: _ink),
+              padding: EdgeInsets.symmetric(horizontal: 10 * s),
+              child: Icon(Icons.mic_rounded, size: 17 * s, color: _ink),
             ),
           ),
         ],
@@ -655,9 +669,9 @@ class _HomeScreenState extends State<HomeScreen> {
       height: 58 * s,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.zero,
+        padding: EdgeInsets.only(right: 12 * s),
         itemCount: homeChips.length,
-        separatorBuilder: (_, __) => SizedBox(width: 17 * s),
+        separatorBuilder: (_, __) => SizedBox(width: 13 * s),
         itemBuilder: (context, index) {
           final chip = homeChips[index];
           final selected = provider.selectedCategory == chip.name;
@@ -670,36 +684,36 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   SizedBox(
                     width: 46 * s,
-                    height: 24 * s,
+                    height: 22 * s,
                     child: Center(
                       child: Image.asset(
                         'assets/home/icon_${chip.name.toLowerCase()}.png',
-                        width: 24 * s,
-                        height: 24 * s,
+                        width: 21 * s,
+                        height: 21 * s,
                         fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) =>
-                            Icon(chip.icon, size: 22 * s, color: chip.accent),
+                            Icon(chip.icon, size: 20 * s, color: chip.accent),
                       ),
                     ),
                   ),
-                  SizedBox(height: 4 * s),
+                  SizedBox(height: 4.5 * s),
                   Text(
                     chip.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: _style(
-                      12 * s,
+                      10.3 * s,
                       FontWeight.w600,
                       const Color(0xFF1C1C1C),
                       height: 1.25,
                     ),
                   ),
-                  SizedBox(height: 6 * s),
+                  SizedBox(height: 15.5 * s),
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
-                    height: 2.5 * s,
-                    width: selected ? 22 * s : 0,
+                    height: 2.2 * s,
+                    width: selected ? 21.5 * s : 0,
                     decoration: BoxDecoration(
                       color: const Color(0xFF111111),
                       borderRadius: BorderRadius.circular(2),
@@ -723,18 +737,18 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       children: [
         SizedBox(
-          height: 120.4 * s,
+          height: 116 * s,
           child: PageView.builder(
             controller: _promoController,
             itemCount: _promoSlides.length,
             onPageChanged: (page) => setState(() => _promoPage = page),
             itemBuilder: (context, index) =>
-                _PromoCard(slide: _promoSlides[index]),
+                _PromoCard(slide: _promoSlides[_promoSlideOrder[index]]),
           ),
         ),
-        SizedBox(height: 4 * s),
+        SizedBox(height: 1 * s),
         SizedBox(
-          height: 18 * s,
+          height: 15 * s,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: List.generate(_promoSlides.length, (index) {
@@ -754,7 +768,7 @@ class _HomeScreenState extends State<HomeScreen> {
             }),
           ),
         ),
-        SizedBox(height: 15 * s),
+        SizedBox(height: 17 * s),
       ],
     );
   }
@@ -772,7 +786,7 @@ class _HomeScreenState extends State<HomeScreen> {
       Color(0xFFF1F6EC),
     ];
     return Padding(
-      padding: EdgeInsets.only(left: 12 * s),
+      padding: EdgeInsets.only(left: 9.6 * s),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -792,16 +806,16 @@ class _HomeScreenState extends State<HomeScreen> {
             'Explore categories to find products you love.',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: _style(12.3 * s, FontWeight.w400, const Color(0xFF4F4F4F)),
+            style: _style(11.7 * s, FontWeight.w400, const Color(0xFF4F4F4F)),
           ),
-          SizedBox(height: 10 * s),
+          SizedBox(height: 9 * s),
           SizedBox(
-            height: 88 * s,
+            height: 90 * s,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: EdgeInsets.only(right: 12 * s),
               itemCount: homeChips.length,
-              separatorBuilder: (_, __) => SizedBox(width: 12.5 * s),
+              separatorBuilder: (_, __) => SizedBox(width: 11 * s),
               itemBuilder: (context, index) {
                 final chip = homeChips[index];
                 return Pressable(
@@ -809,21 +823,21 @@ class _HomeScreenState extends State<HomeScreen> {
                     behavior: HitTestBehavior.opaque,
                     onTap: () => _openCategory(chip.name),
                     child: SizedBox(
-                      width: 54 * s,
+                      width: 56.6 * s,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
-                            width: 54 * s,
-                            height: 54 * s,
+                            width: 56.6 * s,
+                            height: 56.6 * s,
                             clipBehavior: Clip.antiAlias,
                             decoration: BoxDecoration(
                               color: tints[index % tints.length],
                               borderRadius: BorderRadius.all(
-                                Radius.circular(10 * s),
+                                Radius.circular(11 * s),
                               ),
                             ),
-                            padding: EdgeInsets.all(2.5 * s),
+                            padding: EdgeInsets.all(1.8 * s),
                             child: Image.asset(
                               'assets/home/tile_${chip.name.toLowerCase()}.png',
                               fit: BoxFit.contain,
@@ -834,9 +848,9 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                           ),
-                          SizedBox(height: 7 * s),
+                          SizedBox(height: 5 * s),
                           SizedBox(
-                            height: 15 * s,
+                            height: 13 * s,
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
@@ -844,7 +858,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 maxLines: 1,
                                 textAlign: TextAlign.center,
                                 style: _style(
-                                  11 * s,
+                                  9.7 * s,
                                   FontWeight.w600,
                                   const Color(0xFF1E1E1E),
                                   height: 1.2,
@@ -869,7 +883,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// overlap its lower edge, as in the reference.
   Widget _buildFreshBanner(BuildContext context, ProductProvider provider) {
     final s = _scale(context);
-    final height = 122.6 * s;
+    final height = 117 * s;
     final overlap = 20 * s;
     final source = provider.filteredProducts.isNotEmpty
         ? provider.filteredProducts
@@ -934,10 +948,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: CustomPaint(painter: _FreshWavePainter()),
               ),
               Positioned(
-                right: 78 * s,
-                top: 10 * s,
-                width: 114 * s,
-                height: 94 * s,
+                right: 84 * s,
+                top: 12 * s,
+                width: 112 * s,
+                height: 86 * s,
                 child: Image.asset(
                   'assets/home/grocery_bag.png',
                   fit: BoxFit.contain,
@@ -949,33 +963,45 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               Positioned(
-                left: 58 * s,
+                left: 64 * s,
                 top: 9 * s,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Fresh',
                       maxLines: 1,
                       style: _style(
-                        24 * s,
+                        23.5 * s,
                         FontWeight.w700,
                         const Color(0xFF1E1E1E),
                         height: 0.95,
-                        spacing: -0.5,
+                        spacing: -1.2,
                       ),
                     ),
-                    Text(
-                      'Grocery',
-                      maxLines: 1,
-                      style: _style(
-                        24 * s,
-                        FontWeight.w700,
-                        const Color(0xFFF28A1F),
-                        height: 0.95,
-                        spacing: -0.5,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Grocery',
+                          maxLines: 1,
+                          style: _style(
+                            23.5 * s,
+                            FontWeight.w700,
+                            const Color(0xFFF28A1F),
+                            height: 0.95,
+                            spacing: -1.2,
+                          ),
+                        ),
+                        SizedBox(width: 2 * s),
+                        _Leaf(
+                          width: 4.6 * s,
+                          height: 6 * s,
+                          turn: 0.6,
+                          colors: const [Color(0xFFF6A04A)],
+                        ),
+                      ],
                     ),
                     SizedBox(height: 2 * s),
                     Text(
@@ -983,15 +1009,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: _style(
-                        6 * s,
+                        3.9 * s,
                         FontWeight.w600,
                         const Color(0xFF4A3A2E),
                       ),
                     ),
-                    SizedBox(height: 6 * s),
+                    SizedBox(height: 5 * s),
                     Container(
-                      height: 14 * s,
-                      padding: EdgeInsets.symmetric(horizontal: 6 * s),
+                      height: 9.5 * s,
+                      padding: EdgeInsets.symmetric(horizontal: 4.5 * s),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF6A04A),
                         borderRadius: BorderRadius.circular(999),
@@ -1000,26 +1026,22 @@ class _HomeScreenState extends State<HomeScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _Leaf(
-                            width: 4.6 * s,
-                            height: 6.2 * s,
+                            width: 3.2 * s,
+                            height: 4.4 * s,
                             turn: -0.5,
                             colors: const [Color(0xFFD96A12)],
                           ),
-                          SizedBox(width: 3 * s),
+                          SizedBox(width: 2.2 * s),
                           Text(
                             'Freshness you can trust, every day!',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: _style(
-                              5.2 * s,
-                              FontWeight.w600,
-                              Colors.white,
-                            ),
+                            style: _style(4 * s, FontWeight.w600, Colors.white),
                           ),
-                          SizedBox(width: 4 * s),
+                          SizedBox(width: 2.2 * s),
                           _Leaf(
-                            width: 4.6 * s,
-                            height: 6.2 * s,
+                            width: 3.2 * s,
+                            height: 4.4 * s,
                             turn: 0.5,
                             colors: const [Color(0xFFD96A12)],
                           ),
@@ -1204,9 +1226,9 @@ class _FreshWavePainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     final orange = Path()
-      ..moveTo(0, h * 0.63)
-      ..cubicTo(w * 0.18, h * 0.74, w * 0.40, h * 0.72, w * 0.56, h * 0.53)
-      ..cubicTo(w * 0.72, h * 0.35, w * 0.86, h * 0.33, w, h * 0.335)
+      ..moveTo(0, h * 0.56)
+      ..cubicTo(w * 0.18, h * 0.68, w * 0.40, h * 0.66, w * 0.56, h * 0.49)
+      ..cubicTo(w * 0.72, h * 0.33, w * 0.86, h * 0.31, w, h * 0.315)
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
@@ -1220,11 +1242,11 @@ class _FreshWavePainter extends CustomPainter {
         ).createShader(Rect.fromLTWH(0, h * 0.3, w, h * 0.7)),
     );
     final crest = Path()
-      ..moveTo(w * 0.42, h * 0.62)
-      ..cubicTo(w * 0.60, h * 0.42, w * 0.80, h * 0.27, w, h * 0.25)
-      ..lineTo(w, h * 0.335)
-      ..cubicTo(w * 0.86, h * 0.33, w * 0.72, h * 0.35, w * 0.56, h * 0.52)
-      ..cubicTo(w * 0.50, h * 0.58, w * 0.46, h * 0.61, w * 0.42, h * 0.62)
+      ..moveTo(w * 0.42, h * 0.58)
+      ..cubicTo(w * 0.60, h * 0.40, w * 0.80, h * 0.25, w, h * 0.235)
+      ..lineTo(w, h * 0.315)
+      ..cubicTo(w * 0.86, h * 0.31, w * 0.72, h * 0.33, w * 0.56, h * 0.48)
+      ..cubicTo(w * 0.50, h * 0.54, w * 0.46, h * 0.57, w * 0.42, h * 0.58)
       ..close();
     canvas.drawPath(
       crest,
@@ -1322,7 +1344,7 @@ class _PromoCard extends StatelessWidget {
     const green = Color(0xFF3D7A22);
     const dark = Color(0xFF1F1F1F);
     final title = _style(
-      18 * s,
+      17.5 * s,
       FontWeight.w700,
       dark,
       height: 0.98,
@@ -1391,11 +1413,11 @@ class _PromoCard extends StatelessWidget {
                     ),
                   ],
                   Positioned(
-                    right: 7.5 * s,
-                    top: 7.5 * s,
+                    right: 12 * s,
+                    top: 8 * s,
                     child: Container(
-                      width: 41 * s,
-                      height: 41 * s,
+                      width: 37 * s,
+                      height: 37 * s,
                       alignment: Alignment.center,
                       decoration: const BoxDecoration(
                         color: Color(0xFFCBD98F),
@@ -1408,7 +1430,7 @@ class _PromoCard extends StatelessWidget {
                             slide.badgeTop,
                             maxLines: 1,
                             style: _style(
-                              4.6 * s,
+                              4.2 * s,
                               FontWeight.w600,
                               green,
                               height: 1.1,
@@ -1418,7 +1440,7 @@ class _PromoCard extends StatelessWidget {
                             slide.badgeMain,
                             maxLines: 1,
                             style: _style(
-                              11.5 * s,
+                              10.8 * s,
                               FontWeight.w800,
                               const Color(0xFF1F5B1A),
                               height: 1.0,
@@ -1428,7 +1450,7 @@ class _PromoCard extends StatelessWidget {
                             slide.badgeBottom,
                             maxLines: 1,
                             style: _style(
-                              4.6 * s,
+                              4.2 * s,
                               FontWeight.w600,
                               green,
                               height: 1.1,
@@ -1440,9 +1462,9 @@ class _PromoCard extends StatelessWidget {
                   ),
                   Positioned(
                     left: 16.5 * s,
-                    right: 184.5 * s,
+                    right: 158 * s,
                     top: 9.5 * s,
-                    bottom: 6 * s,
+                    bottom: 5 * s,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1517,67 +1539,71 @@ class _PromoCard extends StatelessWidget {
                             height: 1.0,
                           ),
                         ),
-                        SizedBox(height: 6 * s),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (final (index, feature)
-                                in slide.features.indexed)
-                              Expanded(
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(
-                                      index == 1
-                                          ? Iconsax.shield_tick_copy
-                                          : Iconsax.verify_copy,
-                                      size: 12 * s,
-                                      color: const Color(0xFF6F9B40),
-                                    ),
-                                    SizedBox(width: 3.5 * s),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            '${feature.$1}\n${feature.$2}',
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: _style(
-                                              5.6 * s,
-                                              FontWeight.w600,
-                                              dark,
-                                              height: 1.05,
-                                            ),
-                                          ),
-                                          Text(
-                                            feature.$3,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: _style(
-                                              4.6 * s,
-                                              FontWeight.w500,
-                                              const Color(0xFF6B6B6B),
-                                              height: 1.15,
-                                            ),
-                                          ),
-                                        ],
+                        SizedBox(height: 4.5 * s),
+                        SizedBox(
+                          width: 152 * s,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final (index, feature)
+                                  in slide.features.indexed)
+                                Expanded(
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        index == 1
+                                            ? Iconsax.shield_tick_copy
+                                            : Iconsax.verify_copy,
+                                        size: 10 * s,
+                                        color: const Color(0xFF6F9B40),
                                       ),
-                                    ),
-                                  ],
+                                      SizedBox(width: 3.5 * s),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              '${feature.$1}\n${feature.$2}',
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: _style(
+                                                5.6 * s,
+                                                FontWeight.w600,
+                                                dark,
+                                                height: 1.05,
+                                              ),
+                                            ),
+                                            Text(
+                                              feature.$3,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: _style(
+                                                4.6 * s,
+                                                FontWeight.w500,
+                                                const Color(0xFF6B6B6B),
+                                                height: 1.15,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                         const Spacer(),
                         Row(
                           children: [
                             Container(
-                              height: 13 * s,
+                              height: 12 * s,
                               padding: EdgeInsets.only(
-                                left: 7 * s,
-                                right: 2 * s,
+                                left: 6 * s,
+                                right: 1.5 * s,
                               ),
                               decoration: const BoxDecoration(
                                 color: green,
@@ -1592,22 +1618,22 @@ class _PromoCard extends StatelessWidget {
                                     'Shop Now',
                                     maxLines: 1,
                                     style: _style(
-                                      6.4 * s,
+                                      6.0 * s,
                                       FontWeight.w700,
                                       Colors.white,
                                     ),
                                   ),
                                   SizedBox(width: 3 * s),
                                   Container(
-                                    width: 9.5 * s,
-                                    height: 9.5 * s,
+                                    width: 9 * s,
+                                    height: 9 * s,
                                     decoration: const BoxDecoration(
                                       color: Colors.white,
                                       shape: BoxShape.circle,
                                     ),
                                     child: Icon(
                                       Icons.arrow_forward_rounded,
-                                      size: 6.5 * s,
+                                      size: 6 * s,
                                       color: green,
                                     ),
                                   ),
@@ -1617,7 +1643,7 @@ class _PromoCard extends StatelessWidget {
                             SizedBox(width: 12 * s),
                             Icon(
                               Iconsax.truck_copy,
-                              size: 12 * s,
+                              size: 11 * s,
                               color: green,
                             ),
                             SizedBox(width: 3 * s),
@@ -1628,7 +1654,7 @@ class _PromoCard extends StatelessWidget {
                                   'Fast & Safe',
                                   maxLines: 1,
                                   style: _style(
-                                    5.4 * s,
+                                    5.2 * s,
                                     FontWeight.w600,
                                     dark,
                                     height: 1.15,
@@ -1638,7 +1664,7 @@ class _PromoCard extends StatelessWidget {
                                   'Delivery',
                                   maxLines: 1,
                                   style: _style(
-                                    5.4 * s,
+                                    5.2 * s,
                                     FontWeight.w600,
                                     dark,
                                     height: 1.15,
@@ -1679,7 +1705,7 @@ class _QuickPickCard extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          width: 114 * s,
+          width: 108 * s,
           padding: EdgeInsets.all(5 * s),
           decoration: BoxDecoration(
             color: Colors.white,
@@ -1698,7 +1724,7 @@ class _QuickPickCard extends StatelessWidget {
               Stack(
                 children: [
                   Container(
-                    height: 84 * s,
+                    height: 82 * s,
                     alignment: Alignment.center,
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
@@ -1718,8 +1744,15 @@ class _QuickPickCard extends StatelessWidget {
                         : AppNetworkImage(
                             url,
                             fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) =>
-                                const SizedBox.shrink(),
+                            errorBuilder: (_, __, ___) => Text(
+                              product.name.isNotEmpty ? product.name[0] : '?',
+                              maxLines: 1,
+                              style: _style(
+                                28 * s,
+                                FontWeight.w600,
+                                Colors.grey.withValues(alpha: 0.35),
+                              ),
+                            ),
                           ),
                   ),
                   Positioned(
