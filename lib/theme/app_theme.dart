@@ -22,6 +22,8 @@ ThemeData buildAppTheme() {
   final colorScheme = ColorScheme.fromSeed(
     seedColor: AppConstants.primaryColor,
     primary: AppConstants.primaryColor,
+    onPrimary: AppConstants.onPrimaryColor,
+    onPrimaryContainer: AppConstants.onPrimaryColor,
     secondary: AppConstants.accentColor,
   );
 
@@ -140,7 +142,7 @@ ThemeData buildAppTheme() {
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: AppConstants.primaryColor,
-      foregroundColor: Colors.white,
+      foregroundColor: AppConstants.onPrimaryColor,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -186,7 +188,7 @@ ThemeData buildAppTheme() {
 
 ButtonStyle _primaryButton() => ElevatedButton.styleFrom(
   backgroundColor: AppConstants.primaryColor,
-  foregroundColor: Colors.white,
+  foregroundColor: AppConstants.onPrimaryColor,
   disabledBackgroundColor: const Color(0xFFE4E6E8),
   disabledForegroundColor: AppConstants.textSecondaryColor,
   elevation: 0,

@@ -56,7 +56,7 @@ class BottomNavWidget extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
               child: Row(
                 children: List.generate(_NavIcon.values.length, (index) {
                   final selected = currentIndex == index;
@@ -225,31 +225,41 @@ class _NavIconPainter extends CustomPainter {
       ..lineTo(side, low)
       ..lineTo(side, eave)
       ..close();
-    final sharp = Paint()
+    final edge = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.7
       ..strokeJoin = StrokeJoin.miter
       ..color = filled ? face : color;
     if (filled) {
       canvas.drawPath(box, fill);
-      canvas.drawPath(box, sharp);
+      canvas.drawPath(box, edge);
     } else {
-      canvas.drawPath(box, sharp);
+      canvas.drawPath(box, edge);
     }
     inner.color = filled ? face : color;
-    final lines = Path()
+    final folds = Path()
       ..moveTo(side, eave)
       ..lineTo(middle, meet)
       ..lineTo(far, eave)
       ..moveTo(middle, meet)
       ..lineTo(middle, bottom);
-    canvas.drawPath(lines, inner);
-    final tape = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.9
-      ..strokeCap = StrokeCap.round
-      ..color = filled ? face : color;
-    canvas.drawLine(const Offset(7.2, 4.9), const Offset(11.4, 10.2), tape);
+    canvas.drawPath(folds, inner);
+
+    // A strip of packing tape across the lid's top-left edge.
+    final tape = Path()
+      ..moveTo(6.5, 6.45)
+      ..lineTo(7.95, 5.65)
+      ..lineTo(9.1, 7.75)
+      ..lineTo(7.65, 8.55)
+      ..close();
+    canvas.drawPath(
+      tape,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.35
+        ..strokeJoin = StrokeJoin.miter
+        ..color = filled ? face : color,
+    );
   }
 
   void _person(Canvas canvas, Paint stroke, Paint fill) {

@@ -198,7 +198,7 @@ class _DealsScreenState extends State<DealsScreen> {
               return GridView.builder(
                 controller: _scroll,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                clipBehavior: Clip.none,
+                // Clipped so scrolled cards cannot paint over the header.
                 gridDelegate: ProductCardMetrics.delegate(
                   width: constraints.maxWidth - 24,
                 ),

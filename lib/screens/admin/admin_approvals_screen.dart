@@ -434,7 +434,7 @@ class _TabButton extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppType.caption.copyWith(
                       color: Colors.white,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

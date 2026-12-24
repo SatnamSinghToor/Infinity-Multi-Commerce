@@ -225,9 +225,15 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (assistant) ...[
-                const Text(
+                Text(
                   'Infinity quick help',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                    color: mine ? tokens.onPrimary : tokens.textPrimary,
+                  ),
                 ),
                 const SizedBox(height: 5),
               ],

@@ -70,6 +70,18 @@ class AppDurations {
   static const Duration slow = Duration(milliseconds: 450);
 }
 
+/// The type scale. Every size in the app comes from here:
+///
+///   display 28 · hero numbers, one per screen
+///   title 21 · screen and sheet titles
+///   appBarTitle 19 · app bar titles
+///   stat 20 · dashboard figures (three to a row)
+///   heading 16 · section headers
+///   body 14.5 · everything else
+///   caption 12.5 · meta lines
+///
+/// Weights stop at w600: the heaviest ink in the app is w600, so a screen
+/// that wants emphasis grows the size or changes the colour, not the weight.
 class AppType {
   const AppType._();
 
@@ -83,6 +95,12 @@ class AppType {
     fontSize: 21,
     fontWeight: FontWeight.w600,
     height: 1.25,
+  );
+
+  static TextStyle get stat => GoogleFonts.poppins(
+    fontSize: 20,
+    fontWeight: FontWeight.w600,
+    height: 1.15,
   );
 
   static TextStyle get appBarTitle => GoogleFonts.poppins(
@@ -137,6 +155,10 @@ class AppTokens extends ThemeExtension<AppTokens> {
   final Color border;
 
   final Color primary;
+
+  /// The ink that sits on [primary]. Orange is a light surface in both themes,
+  /// so anything written on it is white, never the body colour.
+  final Color onPrimary;
   final Color accent;
   final Color danger;
   final Color success;
@@ -150,6 +172,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.textSecondary,
     required this.border,
     required this.primary,
+    required this.onPrimary,
     required this.accent,
     required this.danger,
     required this.success,
@@ -165,6 +188,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     textSecondary: Color(0xFF6E7671),
     border: Color(0xFFE4E8E4),
     primary: Color(0xFF0E9F18),
+    onPrimary: Color(0xFFFFFFFF),
     accent: Color(0xFFD9DE53),
     danger: Color(0xFFE0393E),
     success: Color(0xFF0E9F18),
@@ -179,6 +203,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     textSecondary: Color(0xFFA79C90),
     border: Color(0xFF332C28),
     primary: Color(0xFF35C03F),
+    onPrimary: Color(0xFFFFFFFF),
     accent: Color(0xFFE7E87F),
     danger: Color(0xFFEF5350),
     success: Color(0xFF66BB6A),
@@ -194,6 +219,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     Color? textSecondary,
     Color? border,
     Color? primary,
+    Color? onPrimary,
     Color? accent,
     Color? danger,
     Color? success,
@@ -207,6 +233,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       textSecondary: textSecondary ?? this.textSecondary,
       border: border ?? this.border,
       primary: primary ?? this.primary,
+      onPrimary: onPrimary ?? this.onPrimary,
       accent: accent ?? this.accent,
       danger: danger ?? this.danger,
       success: success ?? this.success,
@@ -225,6 +252,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       border: Color.lerp(border, other.border, t)!,
       primary: Color.lerp(primary, other.primary, t)!,
+      onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
       danger: Color.lerp(danger, other.danger, t)!,
       success: Color.lerp(success, other.success, t)!,

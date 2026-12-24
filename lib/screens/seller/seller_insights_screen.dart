@@ -138,7 +138,7 @@ class _SellerInsightsScreenState extends State<SellerInsightsScreen> {
                         'Product funnel · last 30 days',
                         style: TextStyle(
                           fontSize: 18,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 5),
@@ -152,7 +152,7 @@ class _SellerInsightsScreenState extends State<SellerInsightsScreen> {
                         'Inventory alerts',
                         style: TextStyle(
                           fontSize: 18,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -222,7 +222,7 @@ class _SellerInsightsScreenState extends State<SellerInsightsScreen> {
                         'Restock outlook · next 7 days',
                         style: TextStyle(
                           fontSize: 18,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 5),
@@ -245,7 +245,7 @@ class _SellerInsightsScreenState extends State<SellerInsightsScreen> {
                                     'Restock $reorder',
                                     style: const TextStyle(
                                       color: AppConstants.primaryColor,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   )
                                 : const Icon(
@@ -278,7 +278,7 @@ class _GrowthCard extends StatelessWidget {
           children: [
             Text(
               product['product_name'] as String? ?? 'Product',
-              style: const TextStyle(fontWeight: FontWeight.w700),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 10),
             Wrap(
@@ -313,7 +313,7 @@ class _Metric extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+      Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
       Text(label, style: Theme.of(context).textTheme.bodySmall),
     ],
   );

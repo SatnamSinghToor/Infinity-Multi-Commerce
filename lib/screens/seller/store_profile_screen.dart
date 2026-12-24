@@ -222,7 +222,10 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
           .uploadBinary(
             path,
             bytes,
-            fileOptions: const FileOptions(contentType: 'image/jpeg'),
+            fileOptions: const FileOptions(
+              contentType: 'image/jpeg',
+              cacheControl: '31536000',
+            ),
           );
       return FirebaseService.client.storage
           .from('product-images')

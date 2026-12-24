@@ -334,7 +334,7 @@ class _Row extends StatelessWidget {
           title.isEmpty ? '?' : title[0].toUpperCase(),
           style: TextStyle(
             fontWeight: FontWeight.w600,
-            color: selected ? t.card : t.primary,
+            color: selected ? t.onPrimary : t.primary,
           ),
         ),
       ),

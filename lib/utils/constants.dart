@@ -9,6 +9,9 @@ class AppConstants {
 
   static const Color primaryColor = Color(0xFF0E9F18);
   static const Color accentColor = Color(0xFFE7E87F);
+
+  /// Ink on top of [primaryColor]. Always white.
+  static const Color onPrimaryColor = Colors.white;
   static const Color blackColor = Color(0xFF0B0B0F);
   static const Color backgroundColor = Color(0xFFF5F7FB);
   static const Color cardColor = Colors.white;

@@ -186,7 +186,7 @@ class _StoreHeader extends StatelessWidget {
       child: Text(
         name.isEmpty ? '?' : name[0].toUpperCase(),
         style: GoogleFonts.poppins(
-          fontSize: 22,
+          fontSize: 20,
           fontWeight: FontWeight.w600,
           color: AppConstants.primaryColor,
         ),

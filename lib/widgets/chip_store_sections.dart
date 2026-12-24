@@ -146,11 +146,10 @@ class ChipStoreSections extends StatelessWidget {
       ),
     );
 
+    // Cover art only: a shelf card stands for a category, so a product photo
+    // from inside it is not a cover. Falls back to the tinted placeholder.
     String? photoOf(String name, List<Product> list) =>
-        provider.categoryImage(name) ??
-        list
-            .map((p) => p.imageUrl)
-            .firstWhere((u) => (u ?? '').isNotEmpty, orElse: () => null);
+        provider.categoryImage(name);
 
     final withPhoto = all.where((p) => (p.imageUrl ?? '').isNotEmpty).toList();
     final deals = withPhoto.where((p) => p.discountPercent > 0).toList()
@@ -287,9 +286,10 @@ class ChipStoreSections extends StatelessWidget {
                 l10n.chipGiftingTitle,
                 textAlign: TextAlign.center,
                 style: GoogleFonts.playfairDisplay(
-                  fontSize: 23,
+                  fontSize: 22,
                   fontStyle: FontStyle.italic,
-
+                  // Only Bold and BoldItalic are bundled for this face, so the
+                  // one w700 in the app stays here on purpose.
                   fontWeight: FontWeight.w700,
                   color: theme.accent,
                 ),
@@ -482,7 +482,7 @@ class _StoreHeroState extends State<_StoreHero>
                   widget.title,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
-                    fontSize: 30,
+                    fontSize: 26,
                     height: 1.15,
                     fontWeight: FontWeight.w600,
                     color: theme.accent,

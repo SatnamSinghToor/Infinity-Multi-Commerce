@@ -42,6 +42,7 @@ void main() {
     expect(AppTokens.light.textPrimary, AppConstants.textPrimaryColor);
     expect(AppTokens.light.textSecondary, AppConstants.textSecondaryColor);
     expect(AppTokens.light.primary, AppConstants.primaryColor);
+    expect(AppTokens.light.onPrimary, AppConstants.onPrimaryColor);
     expect(AppTokens.light.accent, AppConstants.accentColor);
     expect(AppTokens.light.danger, AppConstants.dangerColor);
     expect(AppTokens.light.success, AppConstants.successColor);
@@ -51,6 +52,7 @@ void main() {
     expect(AppTokens.dark.surface, isNot(AppTokens.light.surface));
     expect(AppTokens.dark.card, isNot(AppTokens.light.card));
     expect(AppTokens.dark.textPrimary, isNot(AppTokens.light.textPrimary));
+    expect(AppTokens.dark.onPrimary, AppTokens.light.onPrimary);
   });
 
   const backlog = 86;

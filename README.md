@@ -56,7 +56,7 @@ Customer storefront, seller dashboard, delivery partner app and admin control ro
 | **Guest & account** | Browse without signing in; email/mobile + password or Google sign-in; password reset; referral code at sign-up; role switch from profile |
 | **Customer** | Home banners, categories, brands and deals; text/voice/photo search; cart, coupons and wishlist; Razorpay/COD/wallet checkout; live order tracking, returns, reviews and invoices; wallet, loyalty, notifications and support chat |
 | **Seller** | KYC onboarding; store profile and delivery radius; catalogue with photos, variants, AI descriptions and background removal; order flow and cancellations; sales, commission and payouts; analytics, stock alerts, promotions and Seller Copilot |
-| **Delivery partner** | Online/offline toggle; available and assigned deliveries; in-app maps and Google Maps navigation; multi-stop route planning and live location sharing; delivery proof; earnings, COD cash and payout requests |
+| **Delivery partner** | Online/offline toggle; available and assigned deliveries; a run screen with pickup/drop stops, items, bill and cash to collect; in-app maps and Google Maps navigation; multi-stop route planning and live location sharing; slide-to-pick-up and a customer-code + photo handover that ends in an earnings receipt; per-run timeline; earnings, COD cash and payout requests |
 | **Administrator** | Dashboard with today's sales and pending-work queue; banners and categories; user management; returns, issues, payouts, boosts and support chats; 30-day reliability metrics and risk alerts |
 
 ### Customer details

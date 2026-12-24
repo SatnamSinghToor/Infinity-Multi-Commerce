@@ -633,7 +633,7 @@ class _SearchScreenState extends State<SearchScreen> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.poppins(
-              fontSize: 22,
+              fontSize: 20,
               fontWeight: FontWeight.w600,
               color: _ink,
               height: 1.16,

@@ -122,7 +122,7 @@ class _AdminRiskAlertsScreenState extends State<AdminRiskAlertsScreen> {
                                           .replaceAll('_', ' ')
                                           .toUpperCase(),
                                       style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                   ),

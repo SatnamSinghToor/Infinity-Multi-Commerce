@@ -328,6 +328,30 @@ CREATE INDEX orders_status_idx ON public.orders(status) WHERE status IN ('ready_
 -- Realtime enabled
 ```
 
+#### `public.order_status_events`
+```sql
+CREATE TABLE public.order_status_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
+  status text NOT NULL,              -- the status the order moved into
+  actor_id uuid,                     -- who moved it (auth.uid(), null for backfill)
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX order_status_events_order_idx
+  ON public.order_status_events(order_id, created_at);
+
+-- RLS: customer / seller / assigned rider / admin can read a row; nobody writes
+-- Trigger: log_order_status_event() (SECURITY DEFINER) writes one row on insert
+--          and one row on every order status change, so clients can never edit
+--          the history they read back
+-- Realtime: published, so an open timeline updates as the run moves
+```
+
+The rider's timeline and the customer's order detail both read this table, and
+fall back to `orders.created_at` / `orders.delivered_at` for orders placed
+before the log existed.
+
 #### `public.order_items`
 ```sql
 CREATE TABLE public.order_items (

@@ -297,7 +297,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
       source: ImageSource.gallery,
       maxWidth: 1600,
       maxHeight: 1600,
-      imageQuality: 100,
+      imageQuality: 85,
     );
     if (picked == null) return;
 
@@ -335,6 +335,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
             bytes,
             fileOptions: FileOptions(
               contentType: isPng ? 'image/png' : 'image/jpeg',
+              cacheControl: '31536000',
             ),
           );
       final url = FirebaseService.client.storage

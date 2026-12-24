@@ -563,7 +563,7 @@ class _ProfileCard extends StatelessWidget {
                   ? Text(
                       name[0].toUpperCase(),
                       style: const TextStyle(
-                        fontSize: 38,
+                        fontSize: 30,
                         fontWeight: FontWeight.w600,
                         color: Colors.white,
                       ),

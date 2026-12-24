@@ -118,8 +118,8 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                         Text(
                           '$_points points',
                           style: const TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -148,7 +148,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                 const SizedBox(height: 18),
                 const Text(
                   'Points history',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
                 if (_entries.isEmpty)
@@ -178,7 +178,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                       trailing: Text(
                         '+${entry['points']}',
                         style: const TextStyle(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: AppConstants.successColor,
                         ),
                       ),

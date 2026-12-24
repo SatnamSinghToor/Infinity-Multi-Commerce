@@ -9960,6 +9960,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Approving a seller also makes their store visible to customers.'**
   String get adminApprovalsDecisionHint;
+
+  /// Product card: stands in for the score until the product gets its first review.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get productRatingNew;
 }
 
 class _AppLocalizationsDelegate

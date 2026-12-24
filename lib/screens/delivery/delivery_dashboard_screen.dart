@@ -10,8 +10,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../services/location_tracking_service.dart';
-import '../../services/delivery_proof_service.dart';
-import '../../services/firebase_service.dart';
+import '../../services/supabase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/format.dart';
 import '../../utils/launch_actions.dart';
@@ -24,11 +23,13 @@ import '../../widgets/pressable.dart';
 import '../../widgets/role_bottom_nav.dart';
 import '../../widgets/role_common.dart';
 import '../../widgets/run_stops.dart';
+import 'delivery_earnings_credited_screen.dart';
 import 'delivery_earnings_screen.dart';
 import 'delivery_more_screen.dart';
 import 'delivery_navigate_screen.dart';
 import 'delivery_orders_screen.dart';
 import 'delivery_route_plan_screen.dart';
+import 'delivery_run_screen.dart';
 
 class DeliveryDashboardScreen extends StatefulWidget {
   const DeliveryDashboardScreen({super.key});
@@ -94,7 +95,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
       );
     }
 
-    _availableWatch = FirebaseService.client
+    _availableWatch = SupabaseService.client
         .from('orders')
         .stream(primaryKey: ['id'])
         .eq('status', 'ready_for_pickup')
@@ -102,7 +103,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
           reload,
           onError: (Object e) => debugPrint('Dashboard watch failed: $e'),
         );
-    _mineWatch = FirebaseService.client
+    _mineWatch = SupabaseService.client
         .from('orders')
         .stream(primaryKey: ['id'])
         .eq('delivery_id', userId)
@@ -120,7 +121,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
       _loadFailed = false;
     });
     try {
-      final available = await FirebaseService.client
+      final available = await SupabaseService.client
           .from('orders')
           .select(
             'id, delivery_address, total_amount, status, delivery_fee, '
@@ -128,7 +129,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
           )
           .eq('status', 'ready_for_pickup')
           .isFilter('delivery_id', null);
-      final mine = await FirebaseService.client
+      final mine = await SupabaseService.client
           .from('orders')
           .select(
             'id, delivery_address, total_amount, status, delivery_fee, '
@@ -136,15 +137,15 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
           )
           .eq('delivery_id', userId)
           .neq('status', 'delivered');
-      final ratings = await FirebaseService.client
+      final ratings = await SupabaseService.client
           .from('delivery_ratings')
           .select('rating')
           .eq('delivery_id', userId);
-      final earnings = await FirebaseService.client
+      final earnings = await SupabaseService.client
           .from('delivery_earnings')
           .select('amount, created_at')
           .eq('partner_id', userId);
-      final all = await FirebaseService.client
+      final all = await SupabaseService.client
           .from('orders')
           .select('id, status, total_amount, payment_method, created_at')
           .eq('delivery_id', userId);
@@ -175,7 +176,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
             if (o['seller_id'] != null) o['seller_id'] as String,
         };
         if (sellerIds.isNotEmpty) {
-          final rows = await FirebaseService.client
+          final rows = await SupabaseService.client
               .from('stores')
               .select('owner_id, name, address')
               .inFilter('owner_id', sellerIds.toList());
@@ -188,7 +189,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
             if (o['customer_id'] != null) o['customer_id'] as String,
         };
         if (customerIds.isNotEmpty) {
-          final customers = await FirebaseService.client
+          final customers = await SupabaseService.client
               .from('profiles')
               .select('id, phone')
               .inFilter('id', customerIds.toList());
@@ -202,7 +203,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
 
       double? balance;
       try {
-        final rows = await FirebaseService.client.rpc('payout_balance');
+        final rows = await SupabaseService.client.rpc('payout_balance');
         if (rows is List && rows.isNotEmpty) {
           final row = Map<String, dynamic>.from(rows.first as Map);
           final earned = (row['earned'] as num?)?.toDouble() ?? 0;
@@ -253,7 +254,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
     final l10n = AppLocalizations.of(context);
     final userId = context.read<AuthProvider>().userId;
     try {
-      final claimed = await FirebaseService.client
+      final claimed = await SupabaseService.client
           .from('orders')
           .update({'delivery_id': userId})
           .eq('id', orderId)
@@ -266,46 +267,24 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
     }
   }
 
-  Future<void> _markDelivered(String orderId, int deliveryFee) async {
-    final l10n = AppLocalizations.of(context);
-    final partnerId = context.read<AuthProvider>().userId;
-    final outcome = await DeliveryProofService.attempt(context, orderId);
-    if (outcome == DeliveryProofOutcome.cancelled) return;
-    if (outcome == DeliveryProofOutcome.failed) {
-      _tell(l10n.deliveryOrdersMarkDeliveredFailed);
-      return;
-    }
-
-    if (deliveryFee > 0) {
-      try {
-        await FirebaseService.client.from('delivery_earnings').insert({
-          'partner_id': partnerId,
-          'order_id': orderId,
-          'amount': deliveryFee,
-          'note': 'Delivery fee',
-        });
-      } catch (_) {
-        _tell(l10n.deliveryOrdersFeeNotRecorded);
-      }
-    }
-    _load(silent: true);
-  }
-
-  Future<void> _startDelivery(String orderId) async {
-    final userId = context.read<AuthProvider>().userId;
-    try {
-      final rows = await FirebaseService.client
-          .from('orders')
-          .update({'status': 'out_for_delivery'})
-          .eq('id', orderId)
-          .eq('delivery_id', userId)
-          .eq('status', 'ready_for_pickup')
-          .select('id');
-      if (rows.isEmpty) _tell('This order is no longer waiting for pickup.');
-      _load(silent: true);
-    } catch (_) {
-      _tell('Could not start this delivery.');
-    }
+  Future<void> _openRun(Map<String, dynamic> o) async {
+    final id = o['id'] as String?;
+    if (id == null || id.isEmpty) return;
+    final result = await Navigator.push<DeliveryRunResult>(
+      context,
+      MaterialPageRoute(builder: (_) => DeliveryRunScreen(orderId: id)),
+    );
+    if (!mounted) return;
+    final receipt = result?.receipt;
+    await _load(silent: true);
+    if (!mounted || receipt == null) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DeliveryEarningsCreditedScreen(receipt: receipt),
+      ),
+    );
+    if (mounted) _load(silent: true);
   }
 
   void _navigate(Map<String, dynamic> o) {
@@ -474,15 +453,10 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
               Expanded(
                 child: Pressable(
                   child: ElevatedButton(
-                    onPressed: o['status'] == 'ready_for_pickup'
-                        ? () => _startDelivery(o['id'] as String)
-                        : () => _markDelivered(
-                            o['id'] as String,
-                            (o['delivery_fee'] as num?)?.toInt() ?? 0,
-                          ),
+                    onPressed: () => _openRun(o),
                     child: Text(
                       o['status'] == 'ready_for_pickup'
-                          ? 'Picked up · Start'
+                          ? 'Pick up'
                           : l10n.deliveryDelivered,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -599,7 +573,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
                         child: Text(
                           first.isEmpty ? '?' : first[0].toUpperCase(),
                           style: const TextStyle(
-                            fontSize: 22,
+                            fontSize: 20,
                             fontWeight: FontWeight.w600,
                             color: AppConstants.primaryColor,
                           ),
@@ -1183,8 +1157,8 @@ class _StatusChart extends StatelessWidget {
 
   static const _shades = [
     AppConstants.primaryColor,
-    Color(0xFF5CC464),
-    Color(0xFFBDE8BF),
+    Color(0xFFFF9D52),
+    Color(0xFFFFCFA6),
   ];
 
   @override
@@ -1272,7 +1246,7 @@ class _StatusChart extends StatelessWidget {
                       leftValue,
                       maxLines: 1,
                       style: const TextStyle(
-                        fontSize: 22,
+                        fontSize: 20,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1295,7 +1269,7 @@ class _StatusChart extends StatelessWidget {
                       rightValue,
                       maxLines: 1,
                       style: const TextStyle(
-                        fontSize: 22,
+                        fontSize: 20,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1419,7 +1393,7 @@ class _EarningsChart extends StatelessWidget {
                     formatRupees(total),
                     maxLines: 1,
                     style: const TextStyle(
-                      fontSize: 26,
+                      fontSize: 22,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -1622,7 +1596,7 @@ class _PerformanceCard extends StatelessWidget {
               Text(
                 '$value',
                 style: const TextStyle(
-                  fontSize: 22,
+                  fontSize: 20,
                   fontWeight: FontWeight.w600,
                 ),
               ),

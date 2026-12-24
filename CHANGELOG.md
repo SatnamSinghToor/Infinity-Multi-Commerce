@@ -6,6 +6,46 @@ All notable changes to Infinity.
 
 ---
 
+## [Unreleased] - 2026-12-20
+
+### Added
+- Rider run flow as its own screens, matching the delivery journey: a run
+  screen with pickup/drop stops, items, bill, cash to collect, customer call,
+  navigation and a mini timeline; a full order timeline; and an earnings
+  credited screen that shows the fee, the tip and the COD cash carried.
+- `SlideToConfirm` control, used for "Slide to mark picked up" and "Slide to
+  verify delivery" so a hand-off can't be closed by a stray tap.
+- Delivery OTP screen: six segmented code boxes filled from the customer's
+  order screen, a required handover photo, typed failures (wrong code, missing
+  photo, run no longer active) and a retry path. It replaces the bare dialog and
+  still closes the run through `complete_delivery_with_proof`.
+- `public.order_status_events` with its trigger and RLS: every status an order
+  moves through is stamped by the database, so both timelines show real times
+  instead of a guess.
+- First-run "Set your delivery location" screen for customers: detect the
+  current position, drop a pin on the map, or skip and set it later.
+- Full-screen address chooser with an "Address applied" confirmation, reached
+  from the cart's Change action. Saved addresses, current location, map pin and
+  manual form all live in one place now.
+
+### Changed
+- Delivery dashboard and My Deliveries open the shared run screen instead of
+  carrying their own "start" / "delivered" buttons; closing a run now ends in
+  the earnings receipt.
+- Typography tightened to one scale. `w700`/`w800`/`bold` (58 places across 26
+  files) became `w600`, the heaviest weight the design system defines, so
+  emphasis now comes from size and colour instead of extra bold. Oversized text
+  came down: hero figures cap at 28 (was 30–34), dashboard figures sit at 20,
+  money totals at 22, and avatar initials now fit their circles (80 → 44,
+  64 → 40, 38 → 30, 30 → 24). The scale is written down in `AppType`, with a
+  `stat` style for the three-to-a-row figures.
+- Orange is now a light surface everywhere, so everything written on it is
+  white: `AppTokens.onPrimary` / `AppConstants.onPrimaryColor` hold that ink,
+  the color scheme hands it to Material (buttons, FAB, pickers, chips) and the
+  shared button style prints white on orange instead of the body colour. The
+  one place that drew dark initials on an orange avatar, and the chat bubble
+  label, follow the same rule.
+
 ## [1.0.1] - 2026-12-03
 
 ### Fixed

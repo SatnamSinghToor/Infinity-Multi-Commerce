@@ -7506,5 +7506,9 @@
   "adminApprovalsDecisionHint": "Approving a seller also makes their store visible to customers.",
   "@adminApprovalsDecisionHint": {
     "description": "Approvals detail: under the decision buttons of a pending account."
+  },
+  "productRatingNew": "New",
+  "@productRatingNew": {
+    "description": "Product card: stands in for the score until the product gets its first review."
   }
 }

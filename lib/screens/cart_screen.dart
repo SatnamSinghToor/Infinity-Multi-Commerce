@@ -28,6 +28,7 @@ import '../services/upi_apps_service.dart';
 import '../utils/checkout_math.dart';
 import '../utils/format.dart';
 import '../widgets/checkout_address_sheets.dart';
+import 'select_address_screen.dart';
 import '../widgets/app_network_image.dart';
 import '../widgets/role_common.dart';
 import '../widgets/cart_action.dart';
@@ -119,9 +120,13 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Future<void> _changeAddress(AuthProvider auth) async {
-    final picked = await showAddressPicker(
+    final picked = await Navigator.push<Address>(
       context,
-      current: _deliveryAddress(auth)?.fullAddress,
+      MaterialPageRoute(
+        builder: (_) => SelectAddressScreen(
+          current: _deliveryAddress(auth)?.fullAddress,
+        ),
+      ),
     );
     if (picked != null && mounted) setState(() => _pickedAddress = picked);
   }
@@ -841,7 +846,7 @@ class _CartScreenState extends State<CartScreen> {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w600,
                                     letterSpacing: 0.4,
                                     color: context.tokens.textPrimary,
                                   ),
@@ -907,7 +912,7 @@ class _CartScreenState extends State<CartScreen> {
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
                                               fontSize: 15.5,
-                                              fontWeight: FontWeight.w700,
+                                              fontWeight: FontWeight.w600,
                                             ),
                                           ),
                                           Text(
@@ -916,7 +921,7 @@ class _CartScreenState extends State<CartScreen> {
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
                                               fontSize: 9,
-                                              fontWeight: FontWeight.w700,
+                                              fontWeight: FontWeight.w600,
                                               letterSpacing: 0.6,
                                             ),
                                           ),
@@ -931,7 +936,7 @@ class _CartScreenState extends State<CartScreen> {
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                           fontSize: 15.5,
-                                          fontWeight: FontWeight.w700,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                     ),
@@ -1635,7 +1640,7 @@ class _Thumbnail extends StatelessWidget {
         child: Text(
           product.name.isNotEmpty ? product.name[0] : '?',
           style: TextStyle(
-            fontSize: 30,
+            fontSize: 24,
             color: Colors.white.withValues(alpha: 0.6),
             fontWeight: FontWeight.w600,
           ),

@@ -502,7 +502,7 @@ class _VoiceSearchSheetState extends State<_VoiceSearchSheet>
                             l10n.voiceTitle,
                             textAlign: TextAlign.center,
                             style: GoogleFonts.poppins(
-                              fontSize: 32,
+                              fontSize: 28,
                               height: 1.2,
                               fontWeight: FontWeight.w600,
                               color: _ink,
@@ -554,7 +554,7 @@ class _VoiceSearchSheetState extends State<_VoiceSearchSheet>
                 child: Text(
                   l10n.voiceShoppingList,
                   style: GoogleFonts.poppins(
-                    fontSize: 24,
+                    fontSize: 22,
                     fontWeight: FontWeight.w600,
                     color: _ink,
                   ),
@@ -850,7 +850,7 @@ class _VoiceSearchSheetState extends State<_VoiceSearchSheet>
           maxLines: 4,
           overflow: TextOverflow.ellipsis,
           style: GoogleFonts.poppins(
-            fontSize: 26,
+            fontSize: 24,
             height: 1.3,
             fontWeight: FontWeight.w600,
             color: _ink,

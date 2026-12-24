@@ -1011,8 +1011,8 @@ class _CustomerDeliveryCodeState extends State<_CustomerDeliveryCode> {
           trailing: Text(
             snapshot.data as String,
             style: const TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.w800,
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
               letterSpacing: 2,
             ),
           ),

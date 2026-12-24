@@ -378,7 +378,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
                               : '${count('pending')} new orders need your attention',
                           style: const TextStyle(
                             color: Color(0xFF75440B),
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             fontSize: 13,
                           ),
                         ),

@@ -231,7 +231,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
               'Order Replay & P&L',
               style: GoogleFonts.poppins(
                 fontSize: 16,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 6),
@@ -262,7 +262,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                     'Net: ₹$netProfit',
                     style: GoogleFonts.poppins(
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: netProfit >= 0
                           ? const Color(0xFF16A34A)
                           : const Color(0xFFDC2626),

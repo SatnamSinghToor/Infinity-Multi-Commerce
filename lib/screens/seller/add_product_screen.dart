@@ -380,7 +380,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     final picked = await ImagePicker().pickMultiImage(
       maxWidth: 1600,
       maxHeight: 1600,
-      imageQuality: 100,
+      imageQuality: 85,
     );
     if (picked.isEmpty) return;
     final slots = <_PhotoSlot>[];
@@ -470,6 +470,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
               bytes,
               fileOptions: FileOptions(
                 contentType: useCutout ? 'image/png' : 'image/jpeg',
+                cacheControl: '31536000',
               ),
             );
         urls.add(
