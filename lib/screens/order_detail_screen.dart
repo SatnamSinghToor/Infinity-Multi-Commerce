@@ -11,7 +11,7 @@ import '../providers/cart_provider.dart';
 import '../providers/order_provider.dart';
 import '../providers/product_provider.dart';
 import '../services/invoice_service.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 import '../utils/constants.dart';
 import '../utils/tokens.dart';
 import '../widgets/gradient_app_bar.dart';
@@ -720,10 +720,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             Pressable(
               child: ElevatedButton(
                 onPressed: () async {
-                  final uid = SupabaseService.client.auth.currentUser?.id;
+                  final uid = FirebaseService.client.auth.currentUser?.id;
                   if (uid == null) return;
                   try {
-                    await SupabaseService.client.from('reviews').upsert({
+                    await FirebaseService.client.from('reviews').upsert({
                       'user_id': uid,
                       'order_id': widget.orderId,
                       'product_id': item.product.id,
@@ -828,10 +828,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             Pressable(
               child: ElevatedButton(
                 onPressed: () async {
-                  final uid = SupabaseService.client.auth.currentUser?.id;
+                  final uid = FirebaseService.client.auth.currentUser?.id;
                   if (uid == null || order.deliveryId == null) return;
                   try {
-                    await SupabaseService.client
+                    await FirebaseService.client
                         .from('delivery_ratings')
                         .upsert({
                           'order_id': order.id,
@@ -990,7 +990,7 @@ class _CustomerDeliveryCode extends StatefulWidget {
 }
 
 class _CustomerDeliveryCodeState extends State<_CustomerDeliveryCode> {
-  late final Future<dynamic> _code = SupabaseService.client.rpc(
+  late final Future<dynamic> _code = FirebaseService.client.rpc(
     'customer_delivery_code',
     params: {'p_order_id': widget.orderId},
   );

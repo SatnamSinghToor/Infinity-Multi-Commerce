@@ -39,7 +39,7 @@ void main() {
   test('the bottom bar takes its labels from the string files', () {
     final nav = read('lib/widgets/bottom_nav.dart');
 
-    for (final key in ['navHome', 'navCategories', 'navCart', 'navProfile']) {
+    for (final key in ['navHome', 'navCategories', 'navOrders', 'navProfile']) {
       expect(nav, contains('l10n.$key'), reason: key);
     }
     expect(nav, contains('AppLocalizations.of(context)'));

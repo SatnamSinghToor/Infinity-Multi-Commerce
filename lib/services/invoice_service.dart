@@ -35,7 +35,7 @@ class InvoiceService {
                 order.totalAmount)
             .clamp(0, double.infinity);
     const muted = PdfColor.fromInt(0xFF6E6E6E);
-    const brand = PdfColor.fromInt(0xFFFF6A00);
+    const brand = PdfColor.fromInt(0xFF0E9F18);
 
     pw.Widget row(String label, String value, {bool bold = false}) =>
         pw.Padding(

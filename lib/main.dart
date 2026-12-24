@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:infinity/l10n/app_localizations.dart';
+import 'package:infinity/superwall_setup.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/cart_provider.dart';
@@ -18,6 +19,7 @@ import '../providers/notification_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../services/analytics.dart';
 import '../services/deep_link_service.dart';
+import '../services/firebase_service.dart';
 import '../services/error_reporter.dart';
 import '../services/push_service.dart';
 import '../services/system_bars_service.dart';
@@ -29,6 +31,8 @@ import '../theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  configureSuperwall();
+  await FirebaseService.initialize();
   ErrorReporter.start();
   Analytics.start();
   await AppFonts.prepare();

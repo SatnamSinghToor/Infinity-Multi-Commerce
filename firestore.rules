@@ -1,0 +1,159 @@
+rules_version = '2';
+// Infinity Store — Firestore rules (draft, not deployed).
+// Deploy later with: firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function myProfile() { return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data; }
+    function isAdmin() { return signedIn() && myProfile().role == 'admin'; }
+    function isSeller() { return signedIn() && (myProfile().role == 'seller' || myProfile().role == 'admin'); }
+    function isRider() { return signedIn() && (myProfile().role == 'delivery_partner' || myProfile().role == 'admin'); }
+
+    // ---- Public catalogue ----
+    match /products/{id} {
+      allow read: if true;
+      allow create: if signedIn() && (isAdmin() || request.resource.data.seller_id == request.auth.uid);
+      allow update, delete: if isAdmin() || (signedIn() && resource.data.seller_id == request.auth.uid);
+    }
+    match /product_variants/{id} {
+      allow read: if true;
+      allow write: if isAdmin() || (signedIn() && request.resource.data.seller_id == request.auth.uid);
+    }
+    match /categories/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /brands/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /banners/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /coupons/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /platform_config/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /app_about/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /app_authors/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /stores/{id} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.owner_id == request.auth.uid;
+      allow update, delete: if isAdmin() || (signedIn() && resource.data.owner_id == request.auth.uid);
+    }
+    match /home_sections/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /home_section_categories/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /seller_promotions/{id} { allow read: if true; allow write: if isAdmin() || (signedIn() && resource.data.seller_id == request.auth.uid); }
+    match /sponsored_slots/{id} { allow read: if true; allow write: if isAdmin(); }
+
+    // ---- Users ----
+    match /profiles/{id} {
+      allow read: if true; // seller names/avatars shown publicly
+      allow create: if isOwner(id);
+      allow update: if isOwner(id) || isAdmin();
+      allow delete: if isAdmin();
+    }
+    match /addresses/{id} {
+      allow read, update, delete: if signedIn() && resource.data.user_id == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.user_id == request.auth.uid;
+    }
+    match /cart_items/{id} {
+      allow read, update, delete: if signedIn() && resource.data.customer_id == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.customer_id == request.auth.uid;
+    }
+    match /wishlist_items/{id} {
+      allow read, update, delete: if signedIn() && resource.data.user_id == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.user_id == request.auth.uid;
+    }
+    match /notifications/{id} {
+      allow read: if signedIn() && resource.data.user_id == request.auth.uid;
+      allow create: if signedIn();
+      allow update, delete: if signedIn() && resource.data.user_id == request.auth.uid;
+    }
+    match /device_tokens/{id} {
+      allow read, write: if signedIn() && (resource == null || resource.data.user_id == request.auth.uid);
+    }
+    match /search_history_terms/{id} {
+      allow read, write: if signedIn() && (resource == null || resource.data.user_id == request.auth.uid);
+    }
+
+    // ---- Wallet / loyalty ----
+    match /wallet_transactions/{id} {
+      allow read: if signedIn() && (resource.data.user_id == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+    match /loyalty_wallets/{id} {
+      allow read: if isOwner(id) || isAdmin();
+      allow write: if isAdmin();
+    }
+    match /loyalty_ledger/{id} {
+      allow read: if signedIn() && (resource.data.user_id == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+    match /payout_requests/{id} {
+      allow read: if signedIn() && (resource.data.user_id == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+    match /payout_balance/{id} { allow read: if isOwner(id) || isAdmin(); allow write: if isAdmin(); }
+
+    // ---- Orders ----
+    match /orders/{id} {
+      allow read: if signedIn() && (resource.data.customer_id == request.auth.uid || resource.data.seller_id == request.auth.uid || resource.data.delivery_partner_id == request.auth.uid || isAdmin());
+      allow create: if signedIn() && request.resource.data.customer_id == request.auth.uid;
+      allow update: if isAdmin() || (signedIn() && (resource.data.seller_id == request.auth.uid || resource.data.delivery_partner_id == request.auth.uid || resource.data.customer_id == request.auth.uid));
+      allow delete: if isAdmin();
+    }
+    match /order_items/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn();
+      allow update, delete: if isAdmin();
+    }
+    match /verified_payments/{id} { allow read, write: if false; } // server only
+    match /delivery_proofs/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn();
+      allow update, delete: if isAdmin();
+    }
+    match /delivery_tracking/{id} {
+      allow read: if signedIn();
+      allow write: if signedIn();
+    }
+    match /delivery_earnings/{id} {
+      allow read: if signedIn() && (resource.data.partner_id == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+    match /delivery_assignments/{id} { allow read: if signedIn(); allow write: if isAdmin() || isRider(); }
+    match /delivery_runs/{id} { allow read: if signedIn(); allow write: if isAdmin() || isRider(); }
+    match /delivery_run_stops/{id} { allow read: if signedIn(); allow write: if isAdmin() || isRider(); }
+    match /delivery_partners/{id} { allow read: if signedIn(); allow write: if isOwner(id) || isAdmin(); }
+    match /delivery_partner_documents/{id} { allow read: if signedIn() && (resource.data.partner_id == request.auth.uid || isAdmin()); allow write: if isAdmin() || (signedIn() && request.resource.data.partner_id == request.auth.uid); }
+    match /delivery_ratings/{id} { allow read: if true; allow create: if signedIn(); allow update, delete: if isAdmin(); }
+    match /delivery_slot_reservations/{id} { allow read: if signedIn(); allow write: if signedIn(); }
+    match /delivery_slots/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /delivery_shifts/{id} { allow read: if signedIn(); allow write: if isAdmin() || isRider(); }
+    match /delivery_shift_breaks/{id} { allow read: if signedIn(); allow write: if isAdmin() || isRider(); }
+
+    // ---- Seller / admin ----
+    match /seller_documents/{id} { allow read: if signedIn() && (resource.data.seller_id == request.auth.uid || isAdmin()); allow write: if isAdmin() || (signedIn() && request.resource.data.seller_id == request.auth.uid); }
+    match /return_requests/{id} { allow read: if signedIn(); allow create: if signedIn(); allow update: if isAdmin() || signedIn(); }
+    match /order_issues/{id} { allow read: if signedIn(); allow create: if signedIn(); allow update: if isAdmin(); }
+    match /cash_deposits/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /cod_collections/{id} { allow read: if signedIn(); allow write: if isAdmin() || isRider(); }
+    match /cod_discrepancies/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /settlement_ledger_entries/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /stock_alerts/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /risk_alerts/{id} { allow read: if isAdmin(); allow write: if isAdmin(); }
+    match /admin_reliability_metrics/{id} { allow read: if isAdmin(); allow write: if isAdmin(); }
+    match /seller_growth_analytics/{id} { allow read: if isAdmin() || (signedIn() && resource.data.seller_id == request.auth.uid); allow write: if isAdmin(); }
+
+    // ---- Misc ----
+    match /campaigns/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /price_alerts/{id} { allow read: if signedIn(); allow create: if signedIn(); allow update, delete: if isAdmin(); }
+    match /reorder_schedules/{id} { allow read, write: if signedIn() && (resource == null || resource.data.user_id == request.auth.uid); }
+    match /support_messages/{id} { allow read: if signedIn(); allow create: if signedIn(); allow update: if isAdmin(); }
+    match /app_feedback/{id} { allow create: if true; allow read: if isAdmin(); }
+    match /app_events/{id} { allow create: if true; allow read: if isAdmin(); }
+    match /app_errors/{id} { allow create: if true; allow read: if isAdmin(); }
+    match /login_rate_limits/{id} { allow read, write: if false; } // server only
+    match /invoice_sequences/{id} { allow read, write: if false; } // server only
+    match /referral_code/{id} { allow read: if true; allow write: if isAdmin(); }
+
+    // Default deny for anything not explicitly listed.
+    match /{document=**} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+  }
+}

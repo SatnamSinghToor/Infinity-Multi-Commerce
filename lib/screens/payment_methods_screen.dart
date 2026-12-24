@@ -5,7 +5,7 @@ import 'package:infinity/l10n/app_localizations.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 import '../models/payment_method.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 import '../utils/constants.dart';
 import '../widgets/gradient_app_bar.dart';
 import '../widgets/role_common.dart';
@@ -25,7 +25,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
   bool _loadFailed = false;
   List<PaymentMethod> _methods = [];
 
-  String? get _userId => SupabaseService.client.auth.currentUser?.id;
+  String? get _userId => FirebaseService.client.auth.currentUser?.id;
 
   @override
   void initState() {
@@ -41,11 +41,13 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
       _loadFailed = false;
     });
     try {
-      final rows = await SupabaseService.client
-          .from('payment_methods')
-          .select()
-          .eq('user_id', uid)
-          .order('is_default', ascending: false);
+      final rows =
+          (await FirebaseService.client
+                  .from('payment_methods')
+                  .select()
+                  .eq('user_id', uid)
+                  .order('is_default', ascending: false))
+              as List<Map<String, dynamic>>;
       safeSetState(
         () => _methods = rows.map(PaymentMethod.fromSupabaseRow).toList(),
       );
@@ -145,7 +147,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                   final uid = _userId;
                   if (uid == null) return;
                   try {
-                    await SupabaseService.client.from('payment_methods').insert(
+                    await FirebaseService.client.from('payment_methods').insert(
                       {
                         'user_id': uid,
                         'type': type,
@@ -178,11 +180,11 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
     final uid = _userId;
     if (uid == null) return;
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('payment_methods')
           .update({'is_default': false})
           .eq('user_id', uid);
-      await SupabaseService.client
+      await FirebaseService.client
           .from('payment_methods')
           .update({'is_default': true})
           .eq('id', method.id);
@@ -199,7 +201,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
 
   Future<void> _delete(PaymentMethod method) async {
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('payment_methods')
           .delete()
           .eq('id', method.id);

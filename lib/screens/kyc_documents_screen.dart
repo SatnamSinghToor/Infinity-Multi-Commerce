@@ -6,9 +6,8 @@ import 'package:infinity/l10n/app_localizations.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:supabase/supabase.dart' show FileOptions;
 
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 import '../utils/constants.dart';
 import '../widgets/gradient_app_bar.dart';
 import '../widgets/role_common.dart';
@@ -85,7 +84,7 @@ class _KycDocumentsScreenState extends State<KycDocumentsScreen> {
   final Map<String, Map<String, dynamic>> _documents = {};
   final Set<String> _uploading = {};
 
-  String? get _uid => SupabaseService.client.auth.currentUser?.id;
+  String? get _uid => FirebaseService.client.auth.currentUser?.id;
 
   @override
   void initState() {
@@ -101,7 +100,7 @@ class _KycDocumentsScreenState extends State<KycDocumentsScreen> {
       _loadFailed = false;
     });
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from(widget.table)
           .select()
           .eq(widget.ownerColumn, uid);
@@ -131,7 +130,7 @@ class _KycDocumentsScreenState extends State<KycDocumentsScreen> {
     try {
       final Uint8List bytes = await picked.readAsBytes();
       final path = '$uid/$docType.jpg';
-      await SupabaseService.client.storage
+      await FirebaseService.client.storage
           .from(widget.bucket)
           .uploadBinary(
             path,
@@ -141,7 +140,7 @@ class _KycDocumentsScreenState extends State<KycDocumentsScreen> {
               contentType: 'image/jpeg',
             ),
           );
-      await SupabaseService.client.from(widget.table).upsert({
+      await FirebaseService.client.from(widget.table).upsert({
         widget.ownerColumn: uid,
         'doc_type': docType,
         'file_url': path,

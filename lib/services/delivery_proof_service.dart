@@ -2,9 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:supabase/supabase.dart' show FileOptions, PostgrestException;
 
-import 'supabase_service.dart';
+import 'firebase_service.dart';
 
 enum DeliveryProofOutcome { completed, cancelled, failed }
 
@@ -15,7 +14,7 @@ class DeliveryProofService {
     BuildContext context,
     String orderId,
   ) async {
-    final userId = SupabaseService.client.auth.currentUser?.id;
+    final userId = FirebaseService.client.auth.currentUser?.id;
     if (userId == null) return DeliveryProofOutcome.failed;
     final code = TextEditingController();
     XFile? photo;
@@ -85,14 +84,14 @@ class DeliveryProofService {
     try {
       final path =
           '$userId/$orderId/${DateTime.now().millisecondsSinceEpoch}.jpg';
-      await SupabaseService.client.storage
+      await FirebaseService.client.storage
           .from('delivery-proofs')
           .uploadBinary(
             path,
             await photo!.readAsBytes(),
             fileOptions: const FileOptions(contentType: 'image/jpeg'),
           );
-      final result = await SupabaseService.client.rpc(
+      final result = await FirebaseService.client.rpc(
         'complete_delivery_with_proof',
         params: {
           'p_order_id': orderId,

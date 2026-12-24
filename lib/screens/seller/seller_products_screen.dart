@@ -10,11 +10,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-import 'package:supabase/supabase.dart' show FileOptions;
 
 import '../../providers/auth_provider.dart';
 import '../../services/background_removal_service.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/tokens.dart';
 import '../../utils/format.dart';
@@ -66,7 +65,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
       _loadFailed = false;
     });
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('products')
           .select(
             'id, name, description, price, mrp, unit, stock, is_active, '
@@ -180,7 +179,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
     controller.dispose();
     if (value == null) return;
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('products')
           .update({'stock': value})
           .eq('id', p['id'] as String);
@@ -213,7 +212,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
     final l10n = AppLocalizations.of(context);
     final newValue = !(product['is_active'] as bool? ?? true);
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('products')
           .update({'is_active': newValue})
           .eq('id', product['id'] as String);
@@ -272,7 +271,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
     if (confirmed != true) return;
 
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('products')
           .delete()
           .eq('id', product['id'] as String);
@@ -329,7 +328,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
       final path =
           '$sellerId/${DateTime.now().millisecondsSinceEpoch}'
           '.${isPng ? 'png' : 'jpg'}';
-      await SupabaseService.client.storage
+      await FirebaseService.client.storage
           .from('product-images')
           .uploadBinary(
             path,
@@ -338,7 +337,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
               contentType: isPng ? 'image/png' : 'image/jpeg',
             ),
           );
-      final url = SupabaseService.client.storage
+      final url = FirebaseService.client.storage
           .from('product-images')
           .getPublicUrl(path);
 
@@ -346,7 +345,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
         for (final u in ((product['image_urls'] as List?) ?? const []).skip(1))
           if (u is String) u,
       ];
-      await SupabaseService.client
+      await FirebaseService.client
           .from('products')
           .update({
             'image_url': url,
@@ -458,7 +457,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
     final sellerId = context.read<AuthProvider>().userId;
 
     try {
-      await SupabaseService.client.from('sponsored_slots').insert({
+      await FirebaseService.client.from('sponsored_slots').insert({
         'seller_id': sellerId,
         'product_id': product['id'],
         'headline': headlineController.text.trim(),

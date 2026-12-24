@@ -72,7 +72,7 @@ ThemeData buildAppTheme() {
     cardTheme: CardThemeData(
       elevation: 0,
       color: AppConstants.cardColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
 
     chipTheme: ChipThemeData(
@@ -89,7 +89,7 @@ ThemeData buildAppTheme() {
         side: const BorderSide(color: AppConstants.cardBorder, width: 1),
         minimumSize: const Size(64, AppControl.md),
         padding: AppControl.padding,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: _buttonTextStyle,
       ),
     ),
@@ -136,11 +136,11 @@ ThemeData buildAppTheme() {
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      actionTextColor: const Color(0xFFFFB37A),
+      actionTextColor: const Color(0xFF9CEE9F),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: AppConstants.primaryColor,
-      foregroundColor: AppConstants.textPrimaryColor,
+      foregroundColor: Colors.white,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -159,10 +159,10 @@ ThemeData buildAppTheme() {
         fontWeight: FontWeight.w600,
       ),
       border: _fieldBorder.copyWith(
-        borderSide: const BorderSide(color: Color(0xFFEBEBEB)),
+        borderSide: const BorderSide(color: Color(0xFFE4E8E4)),
       ),
       enabledBorder: _fieldBorder.copyWith(
-        borderSide: const BorderSide(color: Color(0xFFEBEBEB)),
+        borderSide: const BorderSide(color: Color(0xFFE4E8E4)),
       ),
       focusedBorder: _fieldBorder.copyWith(
         borderSide: const BorderSide(
@@ -186,12 +186,12 @@ ThemeData buildAppTheme() {
 
 ButtonStyle _primaryButton() => ElevatedButton.styleFrom(
   backgroundColor: AppConstants.primaryColor,
-  foregroundColor: AppConstants.textPrimaryColor,
+  foregroundColor: Colors.white,
   disabledBackgroundColor: const Color(0xFFE4E6E8),
   disabledForegroundColor: AppConstants.textSecondaryColor,
   elevation: 0,
   minimumSize: const Size(64, AppControl.md),
   padding: AppControl.padding,
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
   textStyle: GoogleFonts.poppins(fontWeight: FontWeight.w500, fontSize: 14.5),
 );

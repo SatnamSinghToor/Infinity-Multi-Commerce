@@ -19,10 +19,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navCart => 'Cart';
 
   @override
+  String get navOrders => 'Orders';
+
+  @override
   String get navProfile => 'Profile';
 
   @override
-  String get cartTitle => 'My Cart';
+  String get cartTitle => 'Checkout';
 
   @override
   String cartStockLimit(int count) {
@@ -2294,17 +2297,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authSkip => 'Skip';
 
   @override
-  String get authHeading => 'Log In or Sign Up';
+  String get authHeading => 'Welcome Back!';
 
   @override
-  String get authHeadingSub => 'Enter your email or mobile number';
+  String get authHeadingSub => 'Sign in to continue shopping';
 
   @override
   String get authForgot => 'Forgot password?';
 
   @override
   String authAgree(String app) {
-    return 'By continuing, you agree to $app\'\n';
+    return 'By continuing you agree to our ';
   }
 
   @override
@@ -2335,7 +2338,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authSignUp => 'Sign Up';
 
   @override
-  String get authContinue => 'Continue';
+  String get authContinue => 'Sign In';
 
   @override
   String get authOrDivider => 'or';
@@ -4465,7 +4468,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkoutSaveAndProceed => 'Save and proceed';
 
   @override
-  String get checkoutPayTitle => 'Select payment method';
+  String get checkoutPayTitle => 'Payment Method';
 
   @override
   String checkoutBillTotal(String amount) {
@@ -4476,7 +4479,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkoutPayNow => 'Pay now';
 
   @override
-  String get cartProceedToPay => 'Select Payment Method';
+  String get cartProceedToPay => 'Select Payment';
 
   @override
   String get cartTotalLabel => 'TOTAL';

@@ -48,7 +48,7 @@ void main() {
     });
 
     test('the action radius matches the shared button theme', () {
-      expect(AppRadius.action, const BorderRadius.all(Radius.circular(10)));
+      expect(AppRadius.action, const BorderRadius.all(Radius.circular(12)));
     });
   });
 

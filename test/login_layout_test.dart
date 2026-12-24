@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:infinity/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import 'package:infinity/providers/auth_provider.dart';
@@ -25,7 +26,10 @@ Widget _host() => MultiProvider(
 );
 
 void main() {
-  setUpAll(() => SupabaseService.client);
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SupabaseService.client;
+  });
 
   tearDown(() => SupabaseService.client.auth.stopAutoRefresh());
 
@@ -35,6 +39,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_host());
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
 
     SupabaseService.client.auth.stopAutoRefresh();
   }
@@ -47,8 +52,8 @@ void main() {
     expect(tester.takeException(), isNull);
 
     final skip = find.text('Skip');
-    final heading = find.text('Log In or Sign Up');
-    final button = find.text('Continue');
+    final heading = find.text('Welcome Back!');
+    final button = find.text('Sign In');
     final smallPrint = find.textContaining('By continuing', findRichText: true);
 
     expect(skip, findsOneWidget);
@@ -81,7 +86,7 @@ void main() {
     expect(tester.takeException(), isNull);
 
     final page = tester.getRect(find.byType(LoginScreen));
-    final button = tester.getTopLeft(find.text('Continue')).dy;
+    final button = tester.getTopLeft(find.text('Sign In')).dy;
     for (var i = 0; i < 2; i++) {
       final field = tester.getRect(fields.at(i));
       expect(field.left, greaterThanOrEqualTo(page.left));

@@ -5,9 +5,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:razorpay_flutter/razorpay_flutter.dart';
-import 'package:supabase/supabase.dart' show FunctionException;
 
-import 'supabase_service.dart';
+import 'firebase_service.dart';
 
 class RazorpayPaymentResult {
   final bool success;
@@ -63,7 +62,7 @@ class PaymentService {
     ) async {
       timeout.cancel();
       try {
-        final verifyResponse = await SupabaseService.client.functions.invoke(
+        final verifyResponse = await FirebaseService.client.functions.invoke(
           'verify-razorpay-payment',
           body: {
             'order_id': response.orderId,
@@ -101,7 +100,7 @@ class PaymentService {
 
       if (orderId != null && !completer.isCompleted) {
         try {
-          final claim = await SupabaseService.client.functions.invoke(
+          final claim = await FirebaseService.client.functions.invoke(
             'claim-razorpay-payment',
             body: {'order_id': orderId},
           );
@@ -133,7 +132,7 @@ class PaymentService {
 
     () async {
       try {
-        final orderResponse = await SupabaseService.client.functions.invoke(
+        final orderResponse = await FirebaseService.client.functions.invoke(
           'create-razorpay-order',
           body: {
             'receipt': 'infinity_${DateTime.now().millisecondsSinceEpoch}',
@@ -160,7 +159,8 @@ class PaymentService {
         razorpay.open(options);
       } on FunctionException catch (e) {
         timeout.cancel();
-        final message = e.details is Map ? e.details['error'] as String? : null;
+        final details = e.details;
+        final message = details is Map ? details['error'] as String? : null;
         finish(
           RazorpayPaymentResult.failure(
             message ?? 'Could not start the payment.',

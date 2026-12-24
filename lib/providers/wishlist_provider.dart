@@ -3,7 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/product.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 
 class WishlistProvider extends ChangeNotifier {
   final List<Product> _wishlisted = [];
@@ -15,7 +15,7 @@ class WishlistProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   bool get loadFailed => _loadFailed;
 
-  String? get _userId => SupabaseService.client.auth.currentUser?.id;
+  String? get _userId => FirebaseService.client.auth.currentUser?.id;
 
   bool isWishlisted(String productId) {
     return _wishlisted.any((p) => p.id == productId);
@@ -32,7 +32,7 @@ class WishlistProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final saved = await SupabaseService.client
+      final saved = await FirebaseService.client
           .from('wishlist_items')
           .select('product_id, created_at')
           .eq('user_id', uid)
@@ -44,7 +44,7 @@ class WishlistProvider extends ChangeNotifier {
 
       final products = <String, Product>{};
       if (ids.isNotEmpty) {
-        final rows = await SupabaseService.client
+        final rows = await FirebaseService.client
             .from('products')
             .select(
               'id, name, description, price, discount_price, image_url, '
@@ -89,7 +89,7 @@ class WishlistProvider extends ChangeNotifier {
 
     final uid = _userId;
     if (uid == null) return;
-    SupabaseService.client
+    FirebaseService.client
         .from('wishlist_items')
         .upsert({
           'user_id': uid,
@@ -104,7 +104,7 @@ class WishlistProvider extends ChangeNotifier {
 
     final uid = _userId;
     if (uid == null) return;
-    SupabaseService.client
+    FirebaseService.client
         .from('wishlist_items')
         .delete()
         .eq('user_id', uid)
@@ -123,7 +123,7 @@ class WishlistProvider extends ChangeNotifier {
 
     final uid = _userId;
     if (uid == null) return;
-    SupabaseService.client
+    FirebaseService.client
         .from('wishlist_items')
         .delete()
         .eq('user_id', uid)

@@ -8,7 +8,7 @@ import 'package:infinity/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/format.dart';
 import '../../utils/safe_state.dart';
@@ -69,20 +69,20 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       _loadFailed = false;
     });
     try {
-      final products = await SupabaseService.client
+      final products = await FirebaseService.client
           .from('products')
           .select(
             'id, name, price, stock, is_active, image_url, image_urls, categories(name)',
           )
           .eq('seller_id', userId)
           .order('created_at', ascending: false);
-      final orders = await SupabaseService.client
+      final orders = await FirebaseService.client
           .from('orders')
           .select('id, status, total_amount, created_at, seller_payout')
           .eq('seller_id', userId)
           .order('created_at', ascending: false)
           .limit(1000);
-      final store = await SupabaseService.client
+      final store = await FirebaseService.client
           .from('stores')
           .select('id, name, is_open, is_approved')
           .eq('owner_id', userId)
@@ -94,7 +94,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       List<Map<String, dynamic>> reviews = [];
       if (productIds.isNotEmpty) {
         reviews = List<Map<String, dynamic>>.from(
-          await SupabaseService.client
+          await FirebaseService.client
               .from('reviews')
               .select('rating')
               .inFilter('product_id', productIds),
@@ -229,7 +229,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     final previous = _storeOpen;
     safeSetState(() => _storeOpen = open);
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('stores')
           .update({'is_open': open})
           .eq('id', id);
@@ -1287,8 +1287,8 @@ class _StatusChart extends StatelessWidget {
 
   static const _shades = [
     AppConstants.primaryColor,
-    Color(0xFFFF9D52),
-    Color(0xFFFFCFA6),
+    Color(0xFF5CC464),
+    Color(0xFFBDE8BF),
   ];
 
   @override

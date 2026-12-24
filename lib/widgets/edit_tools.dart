@@ -5,14 +5,13 @@ import 'package:infinity/l10n/app_localizations.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-import 'package:supabase/supabase.dart' show FileOptions;
 
 import '../models/product.dart';
 import '../providers/product_provider.dart';
 import '../screens/admin/admin_banners_screen.dart';
 import '../screens/product_detail_screen.dart';
 import '../screens/seller/add_product_screen.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 import '../utils/constants.dart';
 import 'edit_badge.dart';
 import 'pressable.dart';
@@ -136,11 +135,11 @@ Future<String?> _pickAndUploadPicture(
     ),
   );
   try {
-    final userId = SupabaseService.client.auth.currentUser?.id;
+    final userId = FirebaseService.client.auth.currentUser?.id;
     if (userId == null) throw Exception('Not signed in');
     final bytes = await picked.readAsBytes();
     final path = '$userId/$folder/${DateTime.now().millisecondsSinceEpoch}.jpg';
-    final bucket = SupabaseService.client.storage.from('product-images');
+    final bucket = FirebaseService.client.storage.from('product-images');
     await bucket.uploadBinary(
       path,
       bytes,
@@ -176,7 +175,7 @@ Future<bool> _swapOrder(
   final oa = (rows[i]['sort_order'] as num?)?.toInt() ?? i;
   var ob = (rows[j]['sort_order'] as num?)?.toInt() ?? j;
   if (oa == ob) ob = delta > 0 ? oa + 1 : oa - 1;
-  final client = SupabaseService.client;
+  final client = FirebaseService.client;
   await client
       .from(table)
       .update({'sort_order': ob})
@@ -192,7 +191,7 @@ Future<List<EditTool>> categoryTools(BuildContext context, String name) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final provider = context.read<ProductProvider>();
-  final client = SupabaseService.client;
+  final client = FirebaseService.client;
   final rows = await client
       .from('categories')
       .select('id, name, parent_id, sort_order, is_active, image_url, icon_url')
@@ -501,7 +500,7 @@ Future<List<EditTool>> productTools(
       label: l10n.editEditPhotosDetails,
       hint: l10n.editEditPhotosDetailsHint,
       run: () async {
-        final rows = await SupabaseService.client
+        final rows = await FirebaseService.client
             .from('products')
             .select(
               'id, name, description, price, mrp, unit, stock, is_active, '
@@ -550,7 +549,7 @@ Future<List<EditTool>> productTools(
         );
         if (!ok) return;
         try {
-          await SupabaseService.client
+          await FirebaseService.client
               .from('products')
               .update({'is_active': false})
               .eq('id', product.id);
@@ -645,7 +644,7 @@ Future<List<EditTool>> bannerTools(
   Map<String, dynamic>? banner,
   Future<void> Function() onChanged,
 ) async {
-  final client = SupabaseService.client;
+  final client = FirebaseService.client;
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   void say(String text) => messenger.showSnackBar(
@@ -841,7 +840,7 @@ Future<List<EditTool>> _pageBannerTools(
   BuildContext context,
   String chipName,
 ) async {
-  final client = SupabaseService.client;
+  final client = FirebaseService.client;
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final provider = context.read<ProductProvider>();

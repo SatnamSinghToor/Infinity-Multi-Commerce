@@ -5,7 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-import 'supabase_service.dart';
+import 'firebase_service.dart';
 
 class Analytics {
   Analytics._();
@@ -72,10 +72,10 @@ class Analytics {
 
   static Future<void> _send(String name, Map<String, Object?> props) async {
     try {
-      final userId = SupabaseService.client.auth.currentUser?.id;
+      final userId = FirebaseService.client.auth.currentUser?.id;
       if (userId == null) return;
 
-      await SupabaseService.client.from('app_events').insert({
+      await FirebaseService.client.from('app_events').insert({
         'user_id': userId,
         'name': name,
         'props': props,

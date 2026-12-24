@@ -109,6 +109,12 @@ abstract class AppLocalizations {
   /// **'Cart'**
   String get navCart;
 
+  /// Bottom navigation label for customer order history
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get navOrders;
+
   /// Bottom navigation: the customer's own account and orders.
   ///
   /// In en, this message translates to:
@@ -118,7 +124,7 @@ abstract class AppLocalizations {
   /// Cart screen: the heading in the top bar.
   ///
   /// In en, this message translates to:
-  /// **'My Cart'**
+  /// **'Checkout'**
   String get cartTitle;
 
   /// Shown when the customer tries to add more of a product than there is stock.
@@ -4162,13 +4168,13 @@ abstract class AppLocalizations {
   /// Sign-in: heading of the page.
   ///
   /// In en, this message translates to:
-  /// **'Log In or Sign Up'**
+  /// **'Welcome Back!'**
   String get authHeading;
 
   /// Sign-in: line under the heading.
   ///
   /// In en, this message translates to:
-  /// **'Enter your email or mobile number'**
+  /// **'Sign in to continue shopping'**
   String get authHeadingSub;
 
   /// Sign-in: link to the reset page.
@@ -4180,7 +4186,7 @@ abstract class AppLocalizations {
   /// Sign-in: small print before the policy links, ending in a line break.
   ///
   /// In en, this message translates to:
-  /// **'By continuing, you agree to {app}\'\n'**
+  /// **'By continuing you agree to our '**
   String authAgree(String app);
 
   /// Sign-in: the terms link.
@@ -4240,7 +4246,7 @@ abstract class AppLocalizations {
   /// Sign-in: the main button.
   ///
   /// In en, this message translates to:
-  /// **'Continue'**
+  /// **'Sign In'**
   String get authContinue;
 
   /// Sign-in: the word on the line between the password form and the Google button.
@@ -7912,7 +7918,7 @@ abstract class AppLocalizations {
   /// Payment screen: title.
   ///
   /// In en, this message translates to:
-  /// **'Select payment method'**
+  /// **'Payment Method'**
   String get checkoutPayTitle;
 
   /// Payment screen: line under the title. The amount is already formatted.
@@ -7930,7 +7936,7 @@ abstract class AppLocalizations {
   /// Cart: the bottom button that goes on to choosing how to pay.
   ///
   /// In en, this message translates to:
-  /// **'Select Payment Method'**
+  /// **'Select Payment'**
   String get cartProceedToPay;
 
   /// Cart: small caps label under the amount on the bottom button.

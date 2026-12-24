@@ -3,7 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/wallet_transaction.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 
 class WalletProvider extends ChangeNotifier {
   final List<WalletTransaction> _transactions = [];
@@ -20,7 +20,7 @@ class WalletProvider extends ChangeNotifier {
     (sum, t) => sum + (t.isCredit ? t.amount : -t.amount),
   );
 
-  String? get _userId => SupabaseService.client.auth.currentUser?.id;
+  String? get _userId => FirebaseService.client.auth.currentUser?.id;
 
   void resetLocal() {
     _transactions.clear();
@@ -36,11 +36,13 @@ class WalletProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final rows = await SupabaseService.client
-          .from('wallet_transactions')
-          .select()
-          .eq('user_id', uid)
-          .order('created_at', ascending: false);
+      final rows =
+          (await FirebaseService.client
+                  .from('wallet_transactions')
+                  .select()
+                  .eq('user_id', uid)
+                  .order('created_at', ascending: false))
+              as List<Map<String, dynamic>>;
 
       _transactions
         ..clear()
@@ -58,7 +60,7 @@ class WalletProvider extends ChangeNotifier {
     final uid = _userId;
     if (uid == null || amount <= 0) return false;
     try {
-      await SupabaseService.client.rpc(
+      await FirebaseService.client.rpc(
         'wallet_debit',
         params: {'p_user_id': uid, 'p_amount': amount, 'p_title': title},
       );

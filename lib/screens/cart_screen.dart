@@ -22,7 +22,7 @@ import '../screens/checkout_screen.dart';
 import '../utils/constants.dart';
 import '../utils/tokens.dart';
 import '../services/analytics.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 import '../services/system_bars_service.dart';
 import '../services/upi_apps_service.dart';
 import '../utils/checkout_math.dart';
@@ -206,7 +206,7 @@ class _CartScreenState extends State<CartScreen> {
       _couponError = null;
     });
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('coupons')
           .select('code, discount_percent, max_discount, min_order_value')
           .eq('is_active', true)
@@ -282,7 +282,7 @@ class _CartScreenState extends State<CartScreen> {
           children: [
             GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => MainShell.tab.value = MainShell.home,
+              onTap: () => MainShell.goTo(context, MainShell.home),
               child: const Padding(
                 padding: EdgeInsets.only(right: 12),
                 child: Icon(Iconsax.arrow_left_copy, size: 24),
@@ -358,7 +358,7 @@ class _CartScreenState extends State<CartScreen> {
             Expanded(
               child: empty
                   ? _EmptyCart(
-                      onBrowse: () => MainShell.tab.value = MainShell.home,
+                      onBrowse: () => MainShell.goTo(context, MainShell.home),
                       failed: cartProvider.loadFailed,
                       onRetry: cartProvider.loadCart,
                     )

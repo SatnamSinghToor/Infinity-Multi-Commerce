@@ -7,7 +7,7 @@ import 'package:infinity/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/indian_ids.dart';
 import '../../utils/safe_state.dart';
@@ -78,7 +78,7 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
       _loadFailed = false;
     });
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('sellers')
           .select()
           .eq('id', uid)
@@ -194,7 +194,7 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
 
     setState(() => _isSaving = true);
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('sellers')
           .update({
             'business_name': _businessNameController.text.trim(),

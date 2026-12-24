@@ -3,11 +3,10 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:supabase/supabase.dart' show PostgrestException;
 
 import '../models/cart_item.dart';
 import '../models/order.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 import '../utils/delivery_pricing.dart';
 
 class OrderProvider extends ChangeNotifier {
@@ -23,7 +22,7 @@ class OrderProvider extends ChangeNotifier {
 
   static Future<void> loadPricing() async {
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('platform_config')
           .select('key, numeric_value, value')
           .inFilter('key', DeliveryPricing.keys)
@@ -54,7 +53,7 @@ class OrderProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   bool get loadFailed => _loadFailed;
 
-  String? get _userId => SupabaseService.client.auth.currentUser?.id;
+  String? get _userId => FirebaseService.client.auth.currentUser?.id;
 
   void resetLocal() {
     _listWatch?.cancel();
@@ -81,7 +80,7 @@ class OrderProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('orders')
           .select(Order.selectColumns)
           .eq('customer_id', uid)
@@ -113,7 +112,7 @@ class OrderProvider extends ChangeNotifier {
 
     _lookupFailed = false;
     try {
-      final row = await SupabaseService.client
+      final row = await FirebaseService.client
           .from('orders')
           .select(Order.selectColumns)
           .eq('id', orderId)
@@ -155,7 +154,7 @@ class OrderProvider extends ChangeNotifier {
 
     final List<Map<String, dynamic>> placed;
     try {
-      final result = await SupabaseService.client.rpc(
+      final result = await FirebaseService.client.rpc(
         'place_order',
         params: {
           'p_address': address,
@@ -209,7 +208,7 @@ class OrderProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('orders')
           .update({'status': newStatus})
           .eq('id', orderId);
@@ -255,7 +254,7 @@ class OrderProvider extends ChangeNotifier {
   void watchAllStatuses() {
     final uid = _userId;
     if (uid == null || _listWatch != null) return;
-    _listWatch = SupabaseService.client
+    _listWatch = FirebaseService.client
         .from('orders')
         .stream(primaryKey: ['id'])
         .eq('customer_id', uid)
@@ -280,7 +279,7 @@ class OrderProvider extends ChangeNotifier {
     _statusWatch = null;
     _statusWatchOrderId = orderId;
     if (orderId == null) return;
-    _statusWatch = SupabaseService.client
+    _statusWatch = FirebaseService.client
         .from('orders')
         .stream(primaryKey: ['id'])
         .eq('id', orderId)

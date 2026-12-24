@@ -87,10 +87,8 @@ class CategoryIconTab extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                    color: isSelected
-                        ? AppConstants.textPrimaryColor
-                        : AppConstants.textSecondaryColor,
+                    fontWeight: FontWeight.w600,
+                    color: AppConstants.textPrimaryColor.withValues(alpha: 0.9),
                   ),
                 ),
                 const SizedBox(height: 4),

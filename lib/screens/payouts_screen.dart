@@ -5,7 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 import '../models/payout_request.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 import '../utils/constants.dart';
 import '../utils/format.dart';
 import '../utils/safe_state.dart';
@@ -41,7 +41,7 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
       _loadFailed = false;
     });
     try {
-      final client = SupabaseService.client;
+      final client = FirebaseService.client;
       final rows = await client
           .from('payout_requests')
           .select()
@@ -160,7 +160,7 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
 
     safeSetState(() => _requesting = true);
     try {
-      await SupabaseService.client.rpc(
+      await FirebaseService.client.rpc(
         'request_payout',
         params: {
           'p_amount': parsed,

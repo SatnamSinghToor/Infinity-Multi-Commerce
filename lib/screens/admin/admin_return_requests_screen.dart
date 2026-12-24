@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:infinity/l10n/app_localizations.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/gradient_app_bar.dart';
@@ -39,7 +39,7 @@ class _AdminReturnRequestsScreenState extends State<AdminReturnRequestsScreen> {
       _loadFailed = false;
     });
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('return_requests')
           .select()
           .order('created_at', ascending: false);
@@ -53,7 +53,7 @@ class _AdminReturnRequestsScreenState extends State<AdminReturnRequestsScreen> {
   Future<void> _reject(String id) async {
     safeSetState(() => _updatingIds.add(id));
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('return_requests')
           .update({
             'status': 'rejected',
@@ -115,7 +115,7 @@ class _AdminReturnRequestsScreenState extends State<AdminReturnRequestsScreen> {
     final id = request['id'] as String;
     safeSetState(() => _updatingIds.add(id));
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('return_requests')
           .update({
             'status': 'approved',

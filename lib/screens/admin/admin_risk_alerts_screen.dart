@@ -2,7 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/gradient_app_bar.dart';
 import '../../widgets/role_common.dart';
@@ -25,7 +25,7 @@ class _AdminRiskAlertsScreenState extends State<AdminRiskAlertsScreen> {
 
   Future<void> _load() async {
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('risk_alerts')
           .select()
           .order('created_at', ascending: false)
@@ -49,11 +49,11 @@ class _AdminRiskAlertsScreenState extends State<AdminRiskAlertsScreen> {
 
   Future<void> _review(Map<String, dynamic> row, String status) async {
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('risk_alerts')
           .update({
             'status': status,
-            'reviewed_by': SupabaseService.client.auth.currentUser?.id,
+            'reviewed_by': FirebaseService.client.auth.currentUser?.id,
             'reviewed_at': DateTime.now().toUtc().toIso8601String(),
           })
           .eq('id', row['id']);

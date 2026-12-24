@@ -6,7 +6,7 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/tokens.dart';
 import '../../utils/safe_state.dart';
@@ -38,7 +38,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
       _loadFailed = false;
     });
     try {
-      final products = await SupabaseService.client
+      final products = await FirebaseService.client
           .from('products')
           .select('id')
           .eq('seller_id', userId);
@@ -49,7 +49,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
       List<Map<String, dynamic>> reviews = [];
       if (productIds.isNotEmpty) {
         reviews = List<Map<String, dynamic>>.from(
-          await SupabaseService.client
+          await FirebaseService.client
               .from('reviews')
               .select('rating, comment, created_at, products(name)')
               .inFilter('product_id', productIds)

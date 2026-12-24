@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/cart_provider.dart';
 import '../providers/product_provider.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 import '../services/push_service.dart';
 
 class ScheduledReordersScreen extends StatefulWidget {
@@ -20,7 +20,7 @@ class _ScheduledReordersScreenState extends State<ScheduledReordersScreen> {
   List<Map<String, dynamic>> _rows = [];
   bool _loading = true;
   bool _working = false;
-  String? get _uid => SupabaseService.client.auth.currentUser?.id;
+  String? get _uid => FirebaseService.client.auth.currentUser?.id;
   @override
   void initState() {
     super.initState();
@@ -31,7 +31,7 @@ class _ScheduledReordersScreenState extends State<ScheduledReordersScreen> {
     final uid = _uid;
     if (uid == null) return;
     try {
-      final result = await SupabaseService.client
+      final result = await FirebaseService.client
           .from('reorder_schedules')
           .select('id, label, items, frequency, next_run_at, enabled')
           .eq('user_id', uid)
@@ -96,7 +96,7 @@ class _ScheduledReordersScreenState extends State<ScheduledReordersScreen> {
     };
     setState(() => _working = true);
     try {
-      final created = await SupabaseService.client
+      final created = await FirebaseService.client
           .from('reorder_schedules')
           .insert({
             'user_id': _uid,
@@ -183,7 +183,7 @@ class _ScheduledReordersScreenState extends State<ScheduledReordersScreen> {
       };
     } while (!next.isAfter(DateTime.now()));
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('reorder_schedules')
           .update({'next_run_at': next.toUtc().toIso8601String()})
           .eq('id', row['id']);
@@ -200,7 +200,7 @@ class _ScheduledReordersScreenState extends State<ScheduledReordersScreen> {
 
   Future<void> _toggle(Map<String, dynamic> row) async {
     final enabled = !(row['enabled'] as bool? ?? true);
-    await SupabaseService.client
+    await FirebaseService.client
         .from('reorder_schedules')
         .update({'enabled': enabled})
         .eq('id', row['id']);
@@ -221,7 +221,7 @@ class _ScheduledReordersScreenState extends State<ScheduledReordersScreen> {
 
   Future<void> _delete(String id) async {
     await PushService.cancelReorderReminder(id);
-    await SupabaseService.client
+    await FirebaseService.client
         .from('reorder_schedules')
         .delete()
         .eq('id', id);

@@ -5,7 +5,7 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/format.dart';
 import '../../widgets/role_common.dart';
@@ -32,7 +32,7 @@ class _SellerInsightsScreenState extends State<SellerInsightsScreen> {
   Future<void> _load() async {
     final sellerId = context.read<AuthProvider>().userId;
     try {
-      final client = SupabaseService.client;
+      final client = FirebaseService.client;
       final results = await Future.wait([
         client.rpc('seller_growth_analytics', params: {'p_days': 30}),
         client

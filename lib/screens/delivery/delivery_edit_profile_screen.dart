@@ -7,7 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/safe_state.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/app_network_image.dart';
@@ -70,7 +70,7 @@ class _DeliveryEditProfileScreenState extends State<DeliveryEditProfileScreen> {
       _loadFailed = false;
     });
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('delivery_partners')
           .select(
             'full_name, phone, date_of_birth, city, address, vehicle_type, '
@@ -140,7 +140,7 @@ class _DeliveryEditProfileScreenState extends State<DeliveryEditProfileScreen> {
     try {
       final name = _name.text.trim();
       final phone = _phone.text.trim();
-      await SupabaseService.client.from('delivery_partners').upsert({
+      await FirebaseService.client.from('delivery_partners').upsert({
         'id': auth.userId,
         'full_name': name,
         'email': auth.email,

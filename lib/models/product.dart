@@ -171,10 +171,12 @@ class Product {
       isVeg: row['is_veg'] as bool? ?? true,
       isAvailable: stock > 0,
       unit: row['unit'] as String? ?? '1 pc',
-      imageUrl: row['image_url'] as String?,
+      imageUrl: (row['image_url'] as String?)?.trim().isEmpty == true
+          ? null
+          : (row['image_url'] as String?)?.trim(),
       imageUrls: [
         for (final u in (row['image_urls'] as List?) ?? const [])
-          if (u is String && u.isNotEmpty) u,
+          if (u is String && u.trim().isNotEmpty) u.trim(),
       ],
       imageGradient: _gradientKeys[id.hashCode.abs() % _gradientKeys.length],
       sellerId: row['seller_id'] as String? ?? '',

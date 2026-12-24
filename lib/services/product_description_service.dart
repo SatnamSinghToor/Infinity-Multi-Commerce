@@ -4,10 +4,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:supabase/supabase.dart' show FunctionException;
 
 import 'error_reporter.dart';
-import 'supabase_service.dart';
+import 'firebase_service.dart';
 
 class ProductDescriptionAi {
   ProductDescriptionAi._();
@@ -92,7 +91,7 @@ class ProductDescriptionAi {
         message: 'A product name is needed to write from.',
       );
     }
-    if (SupabaseService.client.auth.currentUser == null) {
+    if (FirebaseService.client.auth.currentUser == null) {
       throw const ProductDescriptionFailure(
         ProductDescriptionProblem.notSignedIn,
       );
@@ -100,7 +99,7 @@ class ProductDescriptionAi {
 
     final stopwatch = Stopwatch()..start();
     try {
-      final response = await SupabaseService.client.functions
+      final response = await FirebaseService.client.functions
           .invoke(
             functionName,
             body: <String, dynamic>{

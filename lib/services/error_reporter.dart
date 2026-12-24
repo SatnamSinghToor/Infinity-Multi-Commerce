@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'supabase_service.dart';
+import 'firebase_service.dart';
 
 class ErrorReporter {
   ErrorReporter._();
@@ -98,11 +98,11 @@ class ErrorReporter {
     _sent++;
     _lastSeen[key] = now;
 
-    final userId = SupabaseService.client.auth.currentUser?.id;
+    final userId = FirebaseService.client.auth.currentUser?.id;
     if (userId == null) return;
 
     try {
-      await SupabaseService.client.from('app_errors').insert({
+      await FirebaseService.client.from('app_errors').insert({
         'user_id': userId,
         'source': source,
         'message': _clip(message, _maxMessage),

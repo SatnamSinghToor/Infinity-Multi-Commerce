@@ -9,7 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 import '../providers/wishlist_provider.dart';
 import '../utils/constants.dart';
 import '../utils/tokens.dart';
@@ -854,9 +854,9 @@ class _ReferralRowState extends State<_ReferralRow> {
 
   Future<void> _load() async {
     try {
-      final uid = SupabaseService.client.auth.currentUser?.id;
+      final uid = FirebaseService.client.auth.currentUser?.id;
       if (uid == null) return;
-      final row = await SupabaseService.client
+      final row = await FirebaseService.client
           .from('profiles')
           .select('referral_code')
           .eq('id', uid)
@@ -945,7 +945,7 @@ Future<void> _deleteAccount(BuildContext context, AuthProvider auth) async {
   if (sure != true || !context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
   try {
-    await SupabaseService.client.rpc('delete_my_account');
+    await FirebaseService.client.rpc('delete_my_account');
   } catch (e) {
     final active = e.toString().contains('active_orders');
     messenger.showSnackBar(

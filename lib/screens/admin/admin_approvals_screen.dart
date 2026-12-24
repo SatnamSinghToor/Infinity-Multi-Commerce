@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:infinity/l10n/app_localizations.dart';
 
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/safe_state.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/gradient_app_bar.dart';
@@ -92,7 +92,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> {
       _loadFailed = false;
     });
     try {
-      final client = SupabaseService.client;
+      final client = FirebaseService.client;
       final results = await Future.wait([
         client
             .from('sellers')
@@ -663,7 +663,7 @@ class _ApplicantDetailScreenState extends State<_ApplicantDetailScreen> {
     final l10n = AppLocalizations.of(context);
     safeSetState(() => _busy = true);
     try {
-      final client = SupabaseService.client;
+      final client = FirebaseService.client;
       await client
           .from(_table)
           .update({
@@ -705,7 +705,7 @@ class _ApplicantDetailScreenState extends State<_ApplicantDetailScreen> {
     }
     safeSetState(() => _busy = true);
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from(_docTable)
           .update({'status': status, 'rejection_reason': reason})
           .eq('id', doc.id);
@@ -783,7 +783,7 @@ class _ApplicantDetailScreenState extends State<_ApplicantDetailScreen> {
       return;
     }
     try {
-      final url = await SupabaseService.client.storage
+      final url = await FirebaseService.client.storage
           .from(_bucket)
           .createSignedUrl(doc.path, 600);
       if (!mounted) return;

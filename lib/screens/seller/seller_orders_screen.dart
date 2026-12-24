@@ -7,7 +7,7 @@ import 'package:infinity/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/format.dart';
 import '../../utils/safe_state.dart';
@@ -63,7 +63,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
   void _watchLive() {
     final userId = context.read<AuthProvider>().userId;
     if (userId.isEmpty) return;
-    _watch = SupabaseService.client
+    _watch = FirebaseService.client
         .from('orders')
         .stream(primaryKey: ['id'])
         .eq('seller_id', userId)
@@ -91,7 +91,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
       _loadFailed = false;
     });
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('orders')
           .select(
             'id, status, total_amount, delivery_address, created_at, '
@@ -135,7 +135,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
   Future<void> _updateStatus(String orderId, String newStatus) async {
     safeSetState(() => _updatingIds.add(orderId));
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('orders')
           .update({'status': newStatus})
           .eq('id', orderId);

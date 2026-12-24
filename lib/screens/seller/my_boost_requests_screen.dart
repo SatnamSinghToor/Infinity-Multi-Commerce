@@ -6,7 +6,7 @@ import 'package:infinity/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/format.dart';
 import '../../utils/safe_state.dart';
@@ -38,7 +38,7 @@ class _MyBoostRequestsScreenState extends State<MyBoostRequestsScreen> {
       _loadFailed = false;
     });
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('sponsored_slots')
           .select('*, products(name)')
           .eq('seller_id', uid)

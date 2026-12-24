@@ -5,7 +5,7 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 import '../utils/constants.dart';
 import '../widgets/gradient_app_bar.dart';
 
@@ -30,12 +30,12 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
     final uid = context.read<AuthProvider>().userId;
     try {
       final results = await Future.wait([
-        SupabaseService.client
+        FirebaseService.client
             .from('loyalty_wallets')
             .select('points')
             .eq('user_id', uid)
             .maybeSingle(),
-        SupabaseService.client
+        FirebaseService.client
             .from('loyalty_ledger')
             .select('points, reason, created_at')
             .eq('user_id', uid)
@@ -55,7 +55,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
 
   Future<void> _redeem() async {
     try {
-      final credit = await SupabaseService.client.rpc(
+      final credit = await FirebaseService.client.rpc(
         'redeem_loyalty_points',
         params: {'p_points': 100},
       );

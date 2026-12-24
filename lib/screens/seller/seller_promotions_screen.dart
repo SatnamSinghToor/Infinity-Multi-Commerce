@@ -5,7 +5,7 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../widgets/role_common.dart';
 
@@ -31,12 +31,12 @@ class _SellerPromotionsScreenState extends State<SellerPromotionsScreen> {
     final uid = context.read<AuthProvider>().userId;
     try {
       final results = await Future.wait([
-        SupabaseService.client
+        FirebaseService.client
             .from('products')
             .select('id,name,price,discount_price')
             .eq('seller_id', uid)
             .eq('is_active', true),
-        SupabaseService.client
+        FirebaseService.client
             .from('seller_promotions')
             .select('id,product_id,discount_percent,is_active,products(name)')
             .eq('seller_id', uid)
@@ -131,13 +131,13 @@ class _SellerPromotionsScreenState extends State<SellerPromotionsScreen> {
           .toList();
       final old = previous.isEmpty ? null : previous.first;
       if (old == null) {
-        await SupabaseService.client.from('seller_promotions').insert({
+        await FirebaseService.client.from('seller_promotions').insert({
           'seller_id': uid,
           'product_id': data.$1,
           'discount_percent': data.$2,
         });
       } else {
-        await SupabaseService.client
+        await FirebaseService.client
             .from('seller_promotions')
             .update({'discount_percent': data.$2, 'is_active': true})
             .eq('id', old['id']);
@@ -150,7 +150,7 @@ class _SellerPromotionsScreenState extends State<SellerPromotionsScreen> {
 
   Future<void> _end(Map<String, dynamic> promo) async {
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('seller_promotions')
           .update({'is_active': false})
           .eq('id', promo['id']);

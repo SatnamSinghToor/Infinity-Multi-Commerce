@@ -14,7 +14,7 @@ import 'package:provider/provider.dart';
 import '../models/order.dart';
 import '../providers/delivery_eta_provider.dart';
 import '../providers/order_provider.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 import '../utils/constants.dart';
 import '../widgets/gradient_app_bar.dart';
 import '../utils/format.dart';
@@ -344,7 +344,7 @@ class _LiveTrackingMap extends StatefulWidget {
 
 class _LiveTrackingMapState extends State<_LiveTrackingMap> {
   final _map = MapController();
-  late final Stream<List<Map<String, dynamic>>> _stream = SupabaseService.client
+  late final _stream = FirebaseService.client
       .from('delivery_tracking')
       .stream(primaryKey: ['id'])
       .eq('order_id', widget.orderId);
@@ -407,7 +407,7 @@ class _LiveTrackingMapState extends State<_LiveTrackingMap> {
       child: SizedBox(
         height: 220,
         child: StreamBuilder<List<Map<String, dynamic>>>(
-          stream: _stream,
+          stream: _stream.stream,
           builder: (context, snapshot) {
             final rows = snapshot.data;
             if (rows != null && rows.isNotEmpty) _onRow(rows.first);
@@ -564,7 +564,7 @@ class _RiderCard extends StatefulWidget {
 }
 
 class _RiderCardState extends State<_RiderCard> {
-  late final Future<Map<String, dynamic>?> _rider = SupabaseService.client
+  late final _rider = FirebaseService.client
       .from('profiles')
       .select('full_name, phone')
       .eq('id', widget.riderId)
@@ -578,7 +578,9 @@ class _RiderCardState extends State<_RiderCard> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return FutureBuilder<Map<String, dynamic>?>(
-      future: _rider,
+      future: _rider.then<Map<String, dynamic>?>(
+        (value) => value is Map<String, dynamic> ? value : null,
+      ),
       builder: (context, snap) {
         final name = (snap.data?['full_name'] as String?)?.trim();
         final phone = (snap.data?['phone'] as String?)?.trim();

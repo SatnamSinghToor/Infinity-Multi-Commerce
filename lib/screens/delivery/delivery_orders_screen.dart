@@ -8,7 +8,7 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../services/delivery_proof_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/format.dart';
@@ -64,7 +64,7 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen> {
   void _watchLive() {
     final userId = context.read<AuthProvider>().userId;
     if (userId.isEmpty) return;
-    _availableWatch = SupabaseService.client
+    _availableWatch = FirebaseService.client
         .from('orders')
         .stream(primaryKey: ['id'])
         .eq('status', 'ready_for_pickup')
@@ -72,7 +72,7 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen> {
           (_) => _debouncedReload(),
           onError: (Object e) => debugPrint('Available runs watch failed: $e'),
         );
-    _mineWatch = SupabaseService.client
+    _mineWatch = FirebaseService.client
         .from('orders')
         .stream(primaryKey: ['id'])
         .eq('delivery_id', userId)
@@ -112,17 +112,17 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen> {
       _loadFailed = false;
     });
     try {
-      final available = await SupabaseService.client
+      final available = await FirebaseService.client
           .from('orders')
           .select(_runColumns)
           .eq('status', 'ready_for_pickup')
           .isFilter('delivery_id', null);
-      final mine = await SupabaseService.client
+      final mine = await FirebaseService.client
           .from('orders')
           .select('$_runColumns, delivery_fee, customer_id')
           .eq('delivery_id', userId)
           .neq('status', 'delivered');
-      final history = await SupabaseService.client
+      final history = await FirebaseService.client
           .from('orders')
           .select(_runColumns)
           .eq('delivery_id', userId)
@@ -141,7 +141,7 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen> {
             if (o['seller_id'] != null) o['seller_id'] as String,
         };
         if (sellerIds.isNotEmpty) {
-          final stores = await SupabaseService.client
+          final stores = await FirebaseService.client
               .from('stores')
               .select('owner_id, name, address, lat, lng')
               .inFilter('owner_id', sellerIds.toList());
@@ -155,7 +155,7 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen> {
             if (o['customer_id'] != null) o['customer_id'] as String,
         };
         if (customerIds.isNotEmpty) {
-          final customers = await SupabaseService.client
+          final customers = await FirebaseService.client
               .from('profiles')
               .select('id, phone')
               .inFilter('id', customerIds.toList());
@@ -184,7 +184,7 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen> {
     final l10n = AppLocalizations.of(context);
     final userId = context.read<AuthProvider>().userId;
     try {
-      final claimed = await SupabaseService.client
+      final claimed = await FirebaseService.client
           .from('orders')
           .update({'delivery_id': userId})
           .eq('id', orderId)
@@ -213,7 +213,7 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen> {
 
     if (deliveryFee > 0) {
       try {
-        await SupabaseService.client.from('delivery_earnings').insert({
+        await FirebaseService.client.from('delivery_earnings').insert({
           'partner_id': partnerId,
           'order_id': orderId,
           'amount': deliveryFee,
@@ -231,7 +231,7 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen> {
   Future<void> _startDelivery(String orderId) async {
     final userId = context.read<AuthProvider>().userId;
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('orders')
           .update({'status': 'out_for_delivery'})
           .eq('id', orderId)

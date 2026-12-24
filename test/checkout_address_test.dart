@@ -116,7 +116,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Delivering to Home'), findsOneWidget);
     expect(find.text('Change'), findsOneWidget);
-    expect(find.text('Select Payment Method'), findsOneWidget);
+    expect(find.text('Select Payment'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('Tip your delivery partner'),
@@ -150,10 +150,10 @@ void main() {
       ),
       const CartScreen(),
     );
-    await tester.tap(find.text('Select Payment Method'));
+    await tester.tap(find.text('Select Payment'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Select payment method'), findsOneWidget);
+    expect(find.text('Payment Method'), findsOneWidget);
     expect(find.text('Cash on Delivery'), findsOneWidget);
 
     expect(find.byType(TextField), findsNothing);
@@ -173,7 +173,7 @@ void main() {
       ),
       const CartScreen(),
     );
-    await tester.tap(find.text('Select Payment Method'));
+    await tester.tap(find.text('Select Payment'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Cash on Delivery'));

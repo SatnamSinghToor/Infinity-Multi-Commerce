@@ -1,54 +1,65 @@
 // Author: SatnamSinghToor (ਲਲੋਦਾ) | Created UTC: 2026-12-19T11:20:09Z | Description: Application source for home screen.
 
-import 'dart:async';
+import 'dart:math' as math;
 
-import 'package:cached_network_image/cached_network_image.dart';
-
-import '../widgets/app_network_image.dart';
-
-import 'dart:ui';
-
-import 'package:material_ui/material_ui.dart';
 import 'package:infinity/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/product.dart';
-import '../providers/cart_provider.dart';
+import '../providers/auth_provider.dart';
 import '../providers/delivery_eta_provider.dart';
 import '../providers/notification_provider.dart';
-import '../providers/order_provider.dart';
 import '../providers/product_provider.dart';
-import '../providers/auth_provider.dart';
-import '../services/supabase_service.dart';
+import '../providers/wishlist_provider.dart';
 import '../utils/constants.dart';
-import '../utils/format.dart';
-import '../utils/tokens.dart';
-import '../widgets/category_icon_tab.dart';
-import '../widgets/chip_store_sections.dart';
-
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
-
+import '../widgets/app_network_image.dart';
 import '../widgets/delivery_address_sheet.dart';
 import '../widgets/edit_badge.dart';
-import '../widgets/edit_tools.dart';
-import '../widgets/home_brand_store_sections.dart';
 import '../widgets/home_all_sections.dart';
-import '../widgets/picture_cards.dart';
-import '../widgets/night_sky.dart';
+import '../widgets/pressable.dart';
 import '../widgets/product_card.dart';
 import '../widgets/product_grid_skeleton.dart';
-import '../widgets/voice_search_button.dart';
 import '../widgets/voice_search_sheet.dart';
 import 'auth/login_screen.dart';
+import 'category_listing_screen.dart';
+import 'main_shell.dart';
 import 'notifications_screen.dart';
 import 'product_detail_screen.dart';
 import 'search_screen.dart';
-import 'main_shell.dart';
-import 'category_listing_screen.dart';
-import '../widgets/pressable.dart';
+
+/// The reference home is drawn on a 375 wide canvas, so a wider phone
+/// scales every measurement of this screen by the same factor.
+double _scale(BuildContext context) {
+  final width = MediaQuery.sizeOf(context).width;
+  return (width / 375).clamp(0.9, 1.25).toDouble();
+}
+
+TextStyle _style(
+  double size,
+  FontWeight weight,
+  Color color, {
+  double height = 1.2,
+  double spacing = 0,
+}) {
+  return GoogleFonts.poppins(
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+    letterSpacing: spacing,
+  );
+}
+
+String _rupees(double value) =>
+    value.toStringAsFixed(value.truncateToDouble() == value ? 0 : 2);
+
+const _ink = Color(0xFF1C1C1C);
+const _pageBg = AppConstants.homePageBackground;
+const _leafGreens = [Color(0xFF8FCB43), Color(0xFF3E8E2F)];
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -57,686 +68,160 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+class _PromoSlide {
+  final String kicker;
+  final String titleTop;
+  final String titleAccent;
+  final String subtitle;
+  final String image;
+
+  /// Width and right inset of the cut-out picture, on the 375 canvas.
+  final double imageWidth;
+  final double imageInset;
+  final String badgeTop;
+  final String badgeMain;
+  final String badgeBottom;
+
+  /// Two title lines and a note, as the reference banner shows them.
+  final List<(String, String, String)> features;
+  final List<Color> colors;
+  final bool leaves;
+
+  const _PromoSlide({
+    required this.kicker,
+    required this.titleTop,
+    required this.titleAccent,
+    required this.subtitle,
+    required this.image,
+    required this.imageWidth,
+    required this.imageInset,
+    required this.badgeTop,
+    required this.badgeMain,
+    required this.badgeBottom,
+    required this.features,
+    required this.colors,
+    this.leaves = false,
+  });
+}
+
+const _promoSlides = <_PromoSlide>[
+  _PromoSlide(
+    kicker: 'HOME APPLIANCES',
+    titleTop: 'Make Your Home',
+    titleAccent: 'Smarter & Better',
+    subtitle: 'High quality appliances for every home & every need.',
+    image: 'assets/home/appliances.png',
+    imageWidth: 192,
+    imageInset: 3,
+    badgeTop: 'UP TO',
+    badgeMain: '50%',
+    badgeBottom: 'OFF',
+    features: [
+      ('Top', 'Brands', 'You Can Trust'),
+      ('Best', 'Quality', 'Guaranteed'),
+      ('Great', 'Offers', 'Everyday'),
+    ],
+    colors: [Color(0xFFF8F8EA), Color(0xFFF3F2E1), Color(0xFFE9F2CB)],
+    leaves: true,
+  ),
+  _PromoSlide(
+    kicker: 'FRESH PICKS',
+    titleTop: 'Fresh Grocery at',
+    titleAccent: 'Your Door',
+    subtitle: 'Fruits, veggies and everyday staples in minutes.',
+    image: 'assets/home/grocery_bag.png',
+    imageWidth: 124,
+    imageInset: 26,
+    badgeTop: 'IN',
+    badgeMain: '10',
+    badgeBottom: 'MINUTES',
+    features: [
+      ('Farm', 'Fresh', 'Daily Stock'),
+      ('Quality', 'Assured', '100% Genuine'),
+      ('Best', 'Prices', 'Every Single Day'),
+    ],
+    colors: [Color(0xFFFFF7EC), Color(0xFFFFF0E0), Color(0xFFFFE4C9)],
+  ),
+  _PromoSlide(
+    kicker: 'BEAUTY & CARE',
+    titleTop: 'Glow Up Your',
+    titleAccent: 'Everyday',
+    subtitle: 'Top beauty, skincare and personal care picks.',
+    image: 'assets/home/tile_beauty.png',
+    imageWidth: 138,
+    imageInset: 16,
+    badgeTop: 'NEW',
+    badgeMain: 'IN',
+    badgeBottom: 'TOWN',
+    features: [
+      ('Top', 'Brands', 'You Can Trust'),
+      ('100%', 'Genuine', 'No Fakes'),
+      ('Great', 'Offers', 'Every Day'),
+    ],
+    colors: [Color(0xFFFFF4F4), Color(0xFFFFEAEE), Color(0xFFFFDAE2)],
+  ),
+  _PromoSlide(
+    kicker: 'HAPPY KIDS',
+    titleTop: 'Everything for',
+    titleAccent: 'Your Little Ones',
+    subtitle: 'Toys, games and baby care for every stage.',
+    image: 'assets/home/tile_kids.png',
+    imageWidth: 138,
+    imageInset: 16,
+    badgeTop: 'FREE',
+    badgeMain: 'GIFT',
+    badgeBottom: 'INSIDE',
+    features: [
+      ('Safe', 'Toys', 'Kids First'),
+      ('Top', 'Brands', 'You Can Trust'),
+      ('Great', 'Offers', 'Every Day'),
+    ],
+    colors: [Color(0xFFFFF7E8), Color(0xFFFFEFD4), Color(0xFFFFE3B4)],
+  ),
+  _PromoSlide(
+    kicker: 'TRENDING GADGETS',
+    titleTop: 'Smart Tech for',
+    titleAccent: 'Every Day',
+    subtitle: 'Latest gadgets and accessories at the best prices.',
+    image: 'assets/home/tile_electronics.png',
+    imageWidth: 138,
+    imageInset: 16,
+    badgeTop: 'UP TO',
+    badgeMain: '40%',
+    badgeBottom: 'OFF',
+    features: [
+      ('Top', 'Brands', 'You Can Trust'),
+      ('Best', 'Prices', 'Price Match'),
+      ('Great', 'Offers', 'Every Day'),
+    ],
+    colors: [Color(0xFFF3F6FB), Color(0xFFE9EFF8), Color(0xFFDCE6F5)],
+  ),
+];
+
 class _HomeScreenState extends State<HomeScreen> {
+  bool _quickMode = true;
   int _promoPage = 0;
 
-  bool _promoDriftOn = true;
-  bool _homeOnTop = true;
-
-  static const _promoSlide = Duration(milliseconds: 650);
-  static const _promoRest = Duration(seconds: 3);
-
-  DateTime _promoHoldUntil = DateTime(0);
-
-  static const _promoStart = 10000;
-
-  static const _promoFraction = 0.6;
-  static const _promoGap = 5.0;
-  static const _promoSideScale = 0.9;
-  late final PageController _promoController;
-
-  static List<({String title, String subtitle})> _promoSlides(
-    AppLocalizations l10n,
-  ) => [
-    (
-      title: l10n.homeFreeDelivery,
-      subtitle: l10n.homeFreeDeliveryAbove(
-        formatRupees(OrderProvider.freeDeliveryThreshold),
-      ),
-    ),
-  ];
-
-  List<Map<String, dynamic>> _banners = [];
-
-  bool _night = NightSky.active;
-  Timer? _clock;
-
-  bool get _dark => _night;
-
-  Widget _fixedText(BuildContext context, Widget child) => MediaQuery(
-    data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
-    child: child,
-  );
-
-  StoreTheme get _storeTheme =>
-      StoreTheme.of(context.read<ProductProvider>().selectedCategory);
-
-  bool get _storePage {
-    final provider = context.read<ProductProvider>();
-    final chip = provider.selectedCategory;
-    if (chip == 'All' ||
-        provider.selectedBrand != null ||
-        provider.searchQuery.isNotEmpty) {
-      return false;
-    }
-    return ChipStoreSections.hasStore(provider, chip);
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _clock = Timer.periodic(const Duration(minutes: 1), (_) {
-      final night = NightSky.active;
-      if (mounted && night != _night) {
-        setState(() => _night = night);
-      }
-    });
-    NightSky.forced.addListener(_themeChanged);
-    _promoController = PageController(
-      viewportFraction: _promoFraction,
-      initialPage: _promoStart,
-    );
-    _promoPage = _promoStart;
-    unawaited(_driftOffers());
-    _watchBanners();
-  }
-
-  void _themeChanged() {
-    if (mounted) setState(() => _night = NightSky.active);
-  }
-
-  StreamSubscription<List<Map<String, dynamic>>>? _bannerWatch;
-
-  void _watchBanners() {
-    _bannerWatch = SupabaseService.client
-        .from('banners')
-        .stream(primaryKey: ['id'])
-        .eq('is_active', true)
-        .order('sort_order')
-        .listen(
-          _applyBannerRows,
-
-          onError: (Object e) => debugPrint('Banner watch failed: $e'),
-        );
-  }
-
-  Future<void> _loadBanners() async {
-    try {
-      final rows = await SupabaseService.client
-          .from('banners')
-          .select(
-            'id, sort_order, image_url, link_type, link_id, title, subtitle, cta_label, '
-            'color_from, color_to, accent_color, product_image_urls',
-          )
-          .eq('is_active', true)
-          .order('sort_order');
-      await _applyBannerRows(List<Map<String, dynamic>>.from(rows));
-    } catch (e) {
-      debugPrint('Loading banners failed: $e');
-    }
-  }
-
-  Future<void> _applyBannerRows(List<Map<String, dynamic>> rows) async {
-    final checks = await Future.wait(
-      rows.map(
-        (row) => row['title'] != null
-            ? Future.value(true)
-            : _bannerLoads(row['image_url'] as String?),
-      ),
-    );
-    final working = <Map<String, dynamic>>[
-      for (var i = 0; i < rows.length; i++)
-        if (checks[i]) Map<String, dynamic>.from(rows[i]),
-    ];
-    if (mounted) setState(() => _banners = working);
-  }
-
-  Future<bool> _bannerLoads(String? url) async {
-    if (url == null || url.isEmpty || !mounted) return false;
-
-    if (url.startsWith('asset:')) return true;
-    var failed = false;
-    try {
-      await precacheImage(
-        CachedNetworkImageProvider(url),
-        context,
-        onError: (_, __) => failed = true,
-      ).timeout(const Duration(seconds: 8));
-    } catch (_) {
-      return false;
-    }
-    return !failed;
-  }
-
-  Widget _bannerPicture(String url) {
-    if (url.startsWith('asset:')) {
-      return Image.asset(
-        url.substring(6),
-        width: double.infinity,
-        height: double.infinity,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) =>
-            Container(color: AppConstants.accentColor),
-      );
-    }
-    return ColoredBox(
-      color: Colors.white,
-      child: AppNetworkImage(
-        url,
-        width: double.infinity,
-        height: double.infinity,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) =>
-            Container(color: AppConstants.accentColor),
-      ),
-    );
-  }
-
-  List<Color>? _bannerTint(Map<String, dynamic> banner) {
-    final colors = <Color>[];
-    for (final value in [banner['color_from'], banner['color_to']]) {
-      final hex = (value as String?)?.replaceFirst('#', '').trim() ?? '';
-      if (hex.length != 6) return null;
-      final parsed = int.tryParse('FF$hex', radix: 16);
-      if (parsed == null) return null;
-      colors.add(Color(parsed));
-    }
-    return [colors[0], Color.lerp(colors[1], AppConstants.primaryColor, 0.2)!];
-  }
-
-  void _onBannerTap(Map<String, dynamic> banner) {
-    if (banner['link_type'] == 'category' && banner['link_id'] != null) {
-      final parts = (banner['link_id'] as String).split('|');
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => CategoryListingScreen(
-            title: parts.first,
-            initialCategory: parts.length > 1 ? parts[1] : null,
-          ),
-        ),
-      );
-      return;
-    }
-    if (banner['link_type'] == 'product' && banner['link_id'] != null) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              ProductDetailScreen(productId: banner['link_id'] as String),
-        ),
-      );
-    }
-  }
+  late final PageController _promoController = PageController();
 
   @override
   void dispose() {
-    NightSky.forced.removeListener(_themeChanged);
-    _promoDriftOn = false;
-    _clock?.cancel();
-    _bannerWatch?.cancel();
     _promoController.dispose();
     super.dispose();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _homeOnTop = ModalRoute.of(context)?.isCurrent ?? true;
+  void _setMode(bool quick) {
+    if (_quickMode == quick) return;
+    setState(() => _quickMode = quick);
+    final provider = context.read<ProductProvider>();
+    provider.setBrand(null);
+    if (quick) provider.setCategory('All');
   }
 
-  Future<void> _driftOffers() async {
-    while (mounted && _promoDriftOn) {
-      await Future<void>.delayed(_promoRest);
-      if (!mounted || !_promoDriftOn) return;
-      if (!_homeOnTop || MainShell.tab.value != MainShell.home) continue;
-      if (DateTime.now().isBefore(_promoHoldUntil)) continue;
-      if (!_promoController.hasClients) continue;
-      final position = _promoController.position;
-
-      if (!position.haveDimensions || position.isScrollingNotifier.value) {
-        continue;
-      }
-      final page = _promoController.page;
-      if (page == null) continue;
-      await _promoController.animateToPage(
-        page.round() + 1,
-        duration: _promoSlide,
-        curve: Curves.easeInOutCubic,
-      );
-    }
-  }
-
-  void _onPromoTap(int index, VoidCallback open) {
-    final page = _promoController.hasClients ? _promoController.page : null;
-    if (page != null && (page - index).abs() > 0.5) {
-      _promoController.animateToPage(
-        index,
-        duration: _promoSlide,
-        curve: Curves.easeInOutCubic,
-      );
-      return;
-    }
-    open();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final productProvider = Provider.of<ProductProvider>(context);
-    final cartProvider = Provider.of<CartProvider>(context);
-    final authProvider = Provider.of<AuthProvider>(context);
-    final statusBarHeight = MediaQuery.of(context).padding.top;
-
-    final pillRoom = cartProvider.itemCount > 0 ? 70.0 : 0.0;
-
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: _dark ? Brightness.light : Brightness.dark,
-        statusBarBrightness: _dark ? Brightness.dark : Brightness.light,
-        systemNavigationBarColor: Colors.white,
-        systemNavigationBarIconBrightness: Brightness.dark,
-        systemNavigationBarDividerColor: Colors.transparent,
-        systemNavigationBarContrastEnforced: false,
-      ),
-      child: Scaffold(
-        backgroundColor: AppConstants.backgroundColor,
-
-        floatingActionButton: Padding(
-          padding: EdgeInsets.only(
-            bottom: 96 + MediaQuery.of(context).padding.bottom,
-          ),
-          child: const EditModeSwitch(),
-        ),
-        body: RefreshIndicator(
-          onRefresh: productProvider.reload,
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (note) {
-              if (productProvider.selectedCategory != 'All' ||
-                  productProvider.selectedBrand != null) {
-                if (note.metrics.pixels > note.metrics.maxScrollExtent - 500) {
-                  productProvider.loadMore();
-                }
-              }
-              return false;
-            },
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverAppBar(
-                  pinned: true,
-                  floating: false,
-                  toolbarHeight: 0,
-                  automaticallyImplyLeading: false,
-                  backgroundColor: _dark
-                      ? const Color(0xFF2B3347)
-                      : _storePage
-                      ? _storeTheme.header
-                      : const Color(0xFFFFE7A1),
-                  elevation: 0,
-
-                  expandedHeight: 65 + 126 + statusBarHeight,
-                  flexibleSpace: FlexibleSpaceBar(
-                    background: _fixedText(
-                      context,
-                      _buildCollapsibleTop(context, authProvider),
-                    ),
-                  ),
-                  bottom: PreferredSize(
-                    preferredSize: const Size.fromHeight(50 + 92),
-                    child: _fixedText(
-                      context,
-                      Column(
-                        children: [
-                          _buildSearchBar(context),
-                          _buildCategoryStrip(productProvider),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-
-                if (!_storePage)
-                  SliverToBoxAdapter(
-                    child: Container(
-                      width: double.infinity,
-                      color: _dark
-                          ? const Color(0xFFF6F7FB)
-                          : const Color(0xFFFFE7A1),
-                      child: Column(
-                        children: [
-                          const SizedBox(height: 4),
-                          _buildPromoCarousel(),
-                          const SizedBox(height: 16),
-                          ClipPath(
-                            clipper: _ZigzagClipper(),
-                            child: Container(
-                              height: 12,
-                              color: AppConstants.backgroundColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                if (!_storePage) ...const [
-                  SliverToBoxAdapter(child: SizedBox(height: 22)),
-                  SliverToBoxAdapter(child: HomeBrandsSection()),
-                ],
-                if (productProvider.selectedCategory == 'All' &&
-                    productProvider.selectedBrand == null &&
-                    productProvider.searchQuery.isEmpty &&
-                    productProvider.allProducts.isNotEmpty)
-                  ...HomeAllSections.slivers(context)
-                else if (_storePage)
-                  SliverToBoxAdapter(
-                    child: ChipStoreSections(
-                      category: productProvider.selectedCategory,
-                    ),
-                  )
-                else ...[
-                  SliverToBoxAdapter(
-                    child: _buildProductCount(productProvider),
-                  ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 8)),
-                  _buildProductGrid(productProvider),
-                  if (productProvider.hasMore)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        child: const Center(
-                          child: SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height:
-                        96 + pillRoom + MediaQuery.of(context).padding.bottom,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  List<Widget> _etaLines(DeliveryEtaProvider eta) {
-    final l10n = AppLocalizations.of(context);
-    final ink = _dark ? Colors.white : AppConstants.textPrimaryColor;
-    final String small;
-    final String big;
-    switch (eta.status) {
-      case DeliveryStatus.ok:
-        small = l10n.homeEtaDeliveryIn;
-        big = eta.label ?? '';
-      case DeliveryStatus.noLocation:
-        small = l10n.homeEtaDeliveryTime;
-        big = l10n.homeEtaSetAddress;
-      case DeliveryStatus.noStore:
-        small = l10n.homeEtaDelivery;
-        big = l10n.homeEtaFromLocal;
-      case DeliveryStatus.outOfRange:
-        small = eta.storeName == null
-            ? l10n.homeEtaDelivery
-            : l10n.homeEtaNearestStore(eta.storeName!);
-        big = l10n.homeEtaOutOfRange;
-    }
-    final ok = eta.status == DeliveryStatus.ok;
-    return [
-      Text(
-        small,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.poppins(
-          fontSize: 12,
-          height: 1.2,
-          fontWeight: FontWeight.w500,
-          color: ink.withValues(alpha: _dark ? 0.85 : 0.7),
-        ),
-      ),
-      const SizedBox(height: 2),
-      Row(
-        children: [
-          Flexible(
-            child: Text(
-              big,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.poppins(
-                fontSize: ok ? 22 : 19,
-                height: 1.2,
-                fontWeight: FontWeight.w600,
-                color: ink,
-              ),
-            ),
-          ),
-          if (ok && eta.distanceLabel != null) ...[
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: _dark
-                    ? Colors.white.withValues(alpha: 0.18)
-                    : const Color(0xFF1E88E5).withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                eta.distanceLabel!,
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: _dark ? Colors.white : const Color(0xFF1565C0),
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ],
-      ),
-    ];
-  }
-
-  Widget _buildCollapsibleTop(BuildContext context, AuthProvider authProvider) {
-    final statusBarHeight = MediaQuery.of(context).padding.top;
-
-    const belowHeight = 50.0 + 92;
-    return LayoutBuilder(
-      builder: (context, box) {
-        final total = box.maxHeight.isFinite ? box.maxHeight : 220.0;
-        return Container(
-          decoration: BoxDecoration(
-            gradient: _dark
-                ? const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Color(0xFF151B2B),
-                      Color(0xFF2B3347),
-                      Color(0xFF465067),
-                    ],
-                  )
-                : _storePage
-                ? LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [_storeTheme.header, _storeTheme.header],
-                  )
-                : AppConstants.homeHeaderGradient,
-
-            borderRadius: _storePage
-                ? BorderRadius.zero
-                : const BorderRadius.only(
-                    bottomLeft: Radius.circular(26),
-                    bottomRight: Radius.circular(26),
-                  ),
-          ),
-          child: Stack(
-            children: [
-              if (_dark)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: total - belowHeight + 30,
-                  child: const NightSkyAnimation(),
-                ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(30, 6 + statusBarHeight, 21, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: _etaLines(
-                              context.watch<DeliveryEtaProvider>(),
-                            ),
-                          ),
-                        ),
-                        _headerIconButton(
-                          icon: Iconsax.notification_copy,
-                          badgeCount: context
-                              .watch<NotificationProvider>()
-                              .unreadCount,
-
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => authProvider.isLoggedIn
-                                  ? const NotificationsScreen()
-                                  : const LoginScreen(),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              Positioned(
-                left: 30,
-                right: 21,
-                bottom: belowHeight + 8,
-                child: Pressable(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => showDeliveryAddressSheet(context),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            authProvider.address.isNotEmpty
-                                ? authProvider.address
-                                : AppLocalizations.of(context).homeAddressHint,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.poppins(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: _dark
-                                  ? Colors.white
-                                  : AppConstants.textPrimaryColor.withValues(
-                                      alpha: 0.85,
-                                    ),
-                            ),
-                          ),
-                        ),
-
-                        SizedBox(
-                          width: 36,
-                          child: Icon(
-                            Iconsax.location_copy,
-                            size: 20,
-                            color: _dark
-                                ? Colors.white
-                                : AppConstants.textPrimaryColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  String _searchHint(ProductProvider provider) {
-    final names = <String>[];
-    for (final p in provider.allProducts) {
-      final name = p.name.trim();
-      if (name.isEmpty || name.length > 14) continue;
-      if (names.any((n) => n.toLowerCase() == name.toLowerCase())) continue;
-      names.add(name);
-      if (names.length == 3) break;
-    }
-    final l10n = AppLocalizations.of(context);
-    return names.isEmpty
-        ? l10n.homeSearchProducts
-        : l10n.homeSearchFor(names.join(', '));
-  }
-
-  Widget _buildSearchBar(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const SearchScreen()),
-                );
-              },
-              child: Container(
-                height: VoiceSearchButton.size,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(VoiceSearchButton.radius),
-                  border: Border.all(
-                    color: VoiceSearchButton.borderColor,
-                    width: 1.2,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Iconsax.search_normal_1_copy,
-                      color: Colors.grey[600],
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _searchHint(context.watch<ProductProvider>()),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          color: Colors.grey[600],
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-
-          VoiceSearchButton(onTap: () => _openVoiceSearch(context)),
-        ],
-      ),
-    );
+  void _openCategory(String name) {
+    final provider = context.read<ProductProvider>();
+    provider.setBrand(null);
+    provider.setCategory(name);
   }
 
   Future<void> _openVoiceSearch(BuildContext context) async {
@@ -752,55 +237,354 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _headerIconButton({
-    required IconData icon,
-    VoidCallback? onTap,
-    int badgeCount = 0,
-  }) {
+  String _searchHint(ProductProvider provider) {
+    for (final product in provider.allProducts) {
+      final name = product.name.trim();
+      if (name.isEmpty) continue;
+      return 'Search "$name"';
+    }
+    return 'Search "Spykar Loose Fit Men Black Jeans"';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final productProvider = context.watch<ProductProvider>();
+    final authProvider = context.watch<AuthProvider>();
+    final eta = context.watch<DeliveryEtaProvider>();
+    final selected = productProvider.selectedCategory;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: Colors.white,
+        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarDividerColor: Colors.transparent,
+        systemNavigationBarContrastEnforced: false,
+      ),
+      child: Scaffold(
+        backgroundColor: _pageBg,
+        floatingActionButton: Padding(
+          padding: EdgeInsets.only(
+            bottom: 84 + MediaQuery.of(context).padding.bottom,
+          ),
+          child: const EditModeSwitch(),
+        ),
+        body: RefreshIndicator(
+          onRefresh: productProvider.reload,
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (note) {
+              if (selected != 'All' &&
+                  note.metrics.pixels > note.metrics.maxScrollExtent - 500) {
+                productProvider.loadMore();
+              }
+              return false;
+            },
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: _buildHeader(
+                    context,
+                    productProvider,
+                    authProvider,
+                    eta,
+                  ),
+                ),
+                SliverToBoxAdapter(child: _buildBanners(context)),
+                SliverToBoxAdapter(
+                  child: _buildFavorites(context, productProvider),
+                ),
+                SliverToBoxAdapter(
+                  child: _buildFreshBanner(context, productProvider),
+                ),
+                if (selected == 'All')
+                  ...HomeAllSections.slivers(context)
+                else
+                  ..._categorySlivers(context, productProvider),
+                if (selected == 'All' &&
+                    productProvider.allProducts.isEmpty &&
+                    !productProvider.isLoading)
+                  SliverToBoxAdapter(
+                    child: _buildEmpty(context, productProvider),
+                  ),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 140 + MediaQuery.of(context).padding.bottom,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Header
+  // ---------------------------------------------------------------------------
+
+  Widget _buildHeader(
+    BuildContext context,
+    ProductProvider products,
+    AuthProvider auth,
+    DeliveryEtaProvider eta,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final s = _scale(context);
+    final address = auth.address.trim();
+    final ok = eta.status == DeliveryStatus.ok;
+    final outOfRange = eta.status == DeliveryStatus.outOfRange;
+    final big = ok
+        ? (eta.label ?? '10 minutes')
+        : outOfRange
+        ? l10n.homeEtaOutOfRange
+        : '10 minutes';
+
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFE7E987), Color(0xFFEFF2B0), Color(0xFFFAFAE6)],
+          stops: [0, 0.55, 1],
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(12, 12 * s, 12, 0),
+          child: Column(
+            children: [
+              _modeToggle(s),
+              SizedBox(height: 12 * s),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.homeEtaDeliveryIn,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _style(
+                            11 * s,
+                            FontWeight.w500,
+                            const Color(0xFF1A1A1A),
+                            height: 1.25,
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                big,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: _style(
+                                  (outOfRange ? 17 : 22.5) * s,
+                                  FontWeight.w700,
+                                  _ink,
+                                  height: 1.1,
+                                  spacing: -0.6,
+                                ),
+                              ),
+                            ),
+                            if (ok && eta.distanceLabel != null) ...[
+                              SizedBox(width: 7 * s),
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 7 * s,
+                                  vertical: 2.5 * s,
+                                ),
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFB5B77D),
+                                  borderRadius: BorderRadius.all(
+                                    Radius.circular(999),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.directions_walk_rounded,
+                                      size: 14,
+                                      color: _ink,
+                                    ),
+                                    SizedBox(width: 2 * s),
+                                    Text(
+                                      eta.distanceLabel!,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: _style(
+                                        11 * s,
+                                        FontWeight.w600,
+                                        _ink,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 10 * s),
+                  _bellButton(context, s),
+                ],
+              ),
+              SizedBox(height: 1 * s),
+              Pressable(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => showDeliveryAddressSheet(context),
+                  child: Padding(
+                    padding: EdgeInsets.only(right: 46 * s),
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            address.isEmpty
+                                ? 'Tap to set your delivery address'
+                                : address,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _style(
+                              12.5 * s,
+                              FontWeight.w500,
+                              const Color(0xFF4E4D22),
+                              height: 1.3,
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 4 * s),
+                        const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 15,
+                          color: Color(0xFF4E4D22),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(height: 11 * s),
+              _searchBar(context, products, s),
+              SizedBox(height: 20 * s),
+              _categoryTabs(context, products, s),
+              SizedBox(height: 7 * s),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _modeToggle(double s) {
+    Widget pill(String label, bool active, VoidCallback onTap) {
+      return Expanded(
+        child: Pressable(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              height: 35 * s,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: active ? Colors.white : const Color(0xFFC8C97A),
+                borderRadius: const BorderRadius.all(Radius.circular(999)),
+                boxShadow: active
+                    ? [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.08),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _style(
+                  15.5 * s,
+                  FontWeight.w600,
+                  active ? const Color(0xFF1B1B1B) : Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 3 * s),
+      child: Row(
+        children: [
+          pill('Quick', _quickMode, () => _setMode(true)),
+          SizedBox(width: 9 * s),
+          pill('eCommerce', !_quickMode, () => _setMode(false)),
+        ],
+      ),
+    );
+  }
+
+  Widget _bellButton(BuildContext context, double s) {
+    final unread = context.watch<NotificationProvider>().unreadCount;
     return Pressable(
       child: GestureDetector(
-        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => context.read<AuthProvider>().isLoggedIn
+                ? const NotificationsScreen()
+                : const LoginScreen(),
+          ),
+        ),
         child: Stack(
           clipBehavior: Clip.none,
           children: [
             Container(
-              padding: const EdgeInsets.all(9),
+              width: 32 * s,
+              height: 32 * s,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppRadius.button),
-                color: _dark
-                    ? Colors.white.withValues(alpha: 0.16)
-                    : Colors.white.withValues(alpha: 0.55),
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-              child: Icon(
-                icon,
-                color: _dark ? Colors.white : AppConstants.textPrimaryColor,
-                size: 20,
+              child: Center(
+                child: Icon(
+                  Icons.notifications_none_rounded,
+                  size: 17 * s,
+                  color: _ink,
+                ),
               ),
             ),
-            if (badgeCount > 0)
+            if (unread > 0)
               Positioned(
-                right: -2,
-                top: -2,
+                right: 1,
+                top: 1,
                 child: Container(
-                  padding: const EdgeInsets.all(3),
+                  width: 8 * s,
+                  height: 8 * s,
                   decoration: const BoxDecoration(
-                    color: AppConstants.dangerColor,
+                    color: Color(0xFFE53935),
                     shape: BoxShape.circle,
-                  ),
-                  constraints: const BoxConstraints(
-                    minWidth: 16,
-                    minHeight: 16,
-                  ),
-                  child: Text(
-                    badgeCount > 9 ? '9+' : '$badgeCount',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ),
@@ -810,393 +594,594 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildCategoryStrip(ProductProvider productProvider) {
-    final l10n = AppLocalizations.of(context);
-    final chips = homeChips;
+  Widget _searchBar(BuildContext context, ProductProvider provider, double s) {
     return Container(
-      decoration: _dark
-          ? const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0x00E9EBF3),
-                  Color(0xFFE9EBF3),
-                  Color(0xFFF6F7FB),
-                ],
-                stops: [0, 0.35, 1],
-              ),
-            )
-          : null,
-      padding: const EdgeInsets.only(top: 6, bottom: 2),
-      child: SizedBox(
-        height: 84,
-        child: ListView.builder(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          itemCount: chips.length + 1,
-          itemBuilder: (context, index) {
-            if (index == chips.length) {
-              return CategoryIconTab(
-                label: l10n.homeSeeAll,
-                icon: LucideIcons300.layoutGrid,
-                accent: const Color(0xFF6B7280),
-                isSelected: false,
-                onTap: () => MainShell.tab.value = MainShell.categories,
-              );
-            }
-            final chip = chips[index];
-            final tab = CategoryIconTab(
-              label: chip.name,
-              icon: chip.icon,
-              imageAsset: chip.image,
-              accent: const Color(0xFFE88732),
-              isSelected: productProvider.selectedCategory == chip.name,
-              onTap: () {
-                productProvider.setBrand(null);
-                productProvider.setCategory(chip.name);
-              },
-            );
-
-            if (chip.name == 'All') return tab;
-            return CategoryEditPencil(name: chip.name, child: tab);
-          },
-        ),
+      height: 36 * s,
+      padding: EdgeInsets.only(left: 12 * s, right: 2 * s),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.all(Radius.circular(11 * s)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-    );
-  }
-
-  Widget _buildPromoCarousel() {
-    final cardHeight =
-        (MediaQuery.of(context).size.width * _promoFraction - 2 * _promoGap) *
-        1.25;
-    final l10n = AppLocalizations.of(context);
-    final slideCount = _promoSlideCount(l10n);
-    return Column(
-      children: [
-        SizedBox(
-          height: cardHeight,
-
-          child: Listener(
-            onPointerDown: (_) => _promoHoldUntil = DateTime.now().add(
-              const Duration(seconds: 6),
-            ),
-            child: PageView.builder(
-              controller: _promoController,
-
-              itemCount: null,
-
-              onPageChanged: (page) => _promoPage = page,
-              itemBuilder: (context, index) => _focusScaled(
-                index,
-                Builder(
-                  builder: (context) {
-                    final i = index % slideCount;
-                    if (_banners.isNotEmpty) {
-                      final banner = _banners[i];
-                      if (banner['title'] != null) {
-                        final raw = banner['product_image_urls'] as List? ?? [];
-                        var photo = '';
-                        for (final u in raw.whereType<String>()) {
-                          if (u.isNotEmpty) {
-                            photo = u;
-                            break;
-                          }
-                        }
-                        var cta = banner['cta_label'] as String?;
-                        if (cta == null || cta.isEmpty) cta = l10n.homeShopNow;
-                        const pad = EdgeInsets.symmetric(horizontal: _promoGap);
-                        return Padding(
-                          padding: pad,
-
-                          child: PictureCard(
-                            accent: AppConstants.primaryColor,
-                            card: PictureCardData(
-                              title: banner['title'] as String,
-                              subtitle: banner['subtitle'] as String? ?? '',
-                              imageUrl: photo,
-                              ctaLabel: cta,
-                              tint: _bannerTint(banner),
-                              onTap: () => _onPromoTap(
-                                index,
-                                () => _onBannerTap(banner),
-                              ),
-                            ),
-                          ),
-                        );
-                      }
-                      return GestureDetector(
-                        onTap: () =>
-                            _onPromoTap(index, () => _onBannerTap(banner)),
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: _promoGap,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppConstants.primaryColor.withValues(
-                                  alpha: 0.2,
-                                ),
-                                blurRadius: 16,
-                                offset: const Offset(0, 8),
-                              ),
-                            ],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: _bannerPicture(
-                              banner['image_url'] as String,
-                            ),
-                          ),
-                        ),
-                      );
-                    }
-                    final slide = _promoSlides(l10n)[i];
-                    return Container(
-                      margin: const EdgeInsets.symmetric(horizontal: _promoGap),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        gradient: const LinearGradient(
-                          begin: Alignment.bottomRight,
-                          end: Alignment.topLeft,
-                          colors: [
-                            AppConstants.blackColor,
-                            Color(0xFFB84A00),
-                            AppConstants.accentColor,
-                          ],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppConstants.primaryColor.withValues(alpha: 0.35),
-                            blurRadius: 20,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: Stack(
-                          children: [
-                            Positioned(
-                              right: -20,
-                              top: -20,
-                              child: ImageFiltered(
-                                imageFilter: ImageFilter.blur(
-                                  sigmaX: 40,
-                                  sigmaY: 40,
-                                ),
-                                child: Container(
-                                  width: 100,
-                                  height: 100,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Colors.white.withValues(alpha: 0.35),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(18),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          slide.title,
-                                          style: GoogleFonts.poppins(
-                                            color: Colors.white,
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          slide.subtitle,
-                                          style: GoogleFonts.poppins(
-                                            color: Colors.white.withValues(
-                                              alpha: 0.9,
-                                            ),
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.all(10),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(alpha: 0.22),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: const Icon(
-                                      Iconsax.discount_shape_copy,
-                                      color: Colors.white,
-                                      size: 26,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+      child: Row(
+        children: [
+          Icon(Icons.search_rounded, size: 19 * s, color: _ink),
+          SizedBox(width: 7 * s),
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SearchScreen()),
+              ),
+              child: Text(
+                _searchHint(provider),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _style(
+                  13.3 * s,
+                  FontWeight.w400,
+                  const Color(0xFF4A4A4A),
                 ),
               ),
             ),
           ),
+          Container(width: 1, height: 18 * s, color: const Color(0xFFE2E2E2)),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _openVoiceSearch(context),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 11 * s),
+              child: Icon(Icons.mic_rounded, size: 20 * s, color: _ink),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _categoryTabs(
+    BuildContext context,
+    ProductProvider provider,
+    double s,
+  ) {
+    return SizedBox(
+      height: 58 * s,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.zero,
+        itemCount: homeChips.length,
+        separatorBuilder: (_, __) => SizedBox(width: 17 * s),
+        itemBuilder: (context, index) {
+          final chip = homeChips[index];
+          final selected = provider.selectedCategory == chip.name;
+          return Pressable(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _openCategory(chip.name),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 46 * s,
+                    height: 24 * s,
+                    child: Center(
+                      child: Image.asset(
+                        'assets/home/icon_${chip.name.toLowerCase()}.png',
+                        width: 24 * s,
+                        height: 24 * s,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) =>
+                            Icon(chip.icon, size: 22 * s, color: chip.accent),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 4 * s),
+                  Text(
+                    chip.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: _style(
+                      12 * s,
+                      FontWeight.w600,
+                      const Color(0xFF1C1C1C),
+                      height: 1.25,
+                    ),
+                  ),
+                  SizedBox(height: 6 * s),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    height: 2.5 * s,
+                    width: selected ? 22 * s : 0,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF111111),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Banners
+  // ---------------------------------------------------------------------------
+
+  Widget _buildBanners(BuildContext context) {
+    final s = _scale(context);
+    return Column(
+      children: [
+        SizedBox(
+          height: 120.4 * s,
+          child: PageView.builder(
+            controller: _promoController,
+            itemCount: _promoSlides.length,
+            onPageChanged: (page) => setState(() => _promoPage = page),
+            itemBuilder: (context, index) =>
+                _PromoCard(slide: _promoSlides[index]),
+          ),
         ),
-        const SizedBox(height: 10),
-        AnimatedBuilder(
-          animation: _promoController,
-          builder: (context, _) => Row(
+        SizedBox(height: 4 * s),
+        SizedBox(
+          height: 18 * s,
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(slideCount, (index) {
-              final isActive = index == _promoDot(l10n);
+            children: List.generate(_promoSlides.length, (index) {
+              final active = index == _promoPage;
               return AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                width: isActive ? 18 : 6,
-                height: 6,
+                margin: EdgeInsets.symmetric(horizontal: 4 * s),
+                height: active ? 5 * s : 4.5 * s,
+                width: active ? 16 * s : 4.5 * s,
                 decoration: BoxDecoration(
-                  color: isActive
-                      ? AppConstants.primaryColor
-                      : AppConstants.primaryColor.withValues(alpha: 0.25),
-                  borderRadius: BorderRadius.circular(3),
+                  color: active
+                      ? const Color(0xFF1E1E1E)
+                      : const Color(0xFFD8DAD5),
+                  borderRadius: const BorderRadius.all(Radius.circular(999)),
                 ),
               );
             }),
           ),
         ),
+        SizedBox(height: 15 * s),
       ],
     );
   }
 
-  int _promoSlideCount(AppLocalizations l10n) =>
-      _banners.isNotEmpty ? _banners.length : _promoSlides(l10n).length;
-
-  int _promoDot(AppLocalizations l10n) {
-    final count = _promoSlideCount(l10n);
-    if (_promoController.hasClients &&
-        _promoController.position.haveDimensions) {
-      final page = _promoController.page;
-      if (page != null) return page.round() % count;
-    }
-    return _promoPage % count;
-  }
-
-  Widget _focusScaled(int index, Widget child) {
-    return AnimatedBuilder(
-      animation: _promoController,
-      builder: (context, child) {
-        var page = _promoPage.toDouble();
-        if (_promoController.hasClients &&
-            _promoController.position.haveDimensions) {
-          page = _promoController.page ?? page;
-        }
-        final t = (1 - (page - index).abs()).clamp(0.0, 1.0);
-        return Transform.scale(
-          scale: _promoSideScale + (1 - _promoSideScale) * t,
-          child: child,
-        );
-      },
-
-      child: BannerEditPencil(
-        banner: _banners.isEmpty ? null : _banners[index % _banners.length],
-        onChanged: _loadBanners,
-        child: child,
+  Widget _buildFavorites(BuildContext context, ProductProvider provider) {
+    final s = _scale(context);
+    const tints = [
+      Color(0xFFEAF6F1),
+      Color(0xFFEEF4FA),
+      Color(0xFFFBEFEA),
+      Color(0xFFEFF6EE),
+      Color(0xFFF3EFF8),
+      Color(0xFFFDF3E7),
+      Color(0xFFEAF3FB),
+      Color(0xFFF1F6EC),
+    ];
+    return Padding(
+      padding: EdgeInsets.only(left: 12 * s),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Find Your Favorites',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _style(
+              16 * s,
+              FontWeight.w600,
+              const Color(0xFF1A1A1A),
+              spacing: -0.2,
+            ),
+          ),
+          SizedBox(height: 2 * s),
+          Text(
+            'Explore categories to find products you love.',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _style(12.3 * s, FontWeight.w400, const Color(0xFF4F4F4F)),
+          ),
+          SizedBox(height: 10 * s),
+          SizedBox(
+            height: 88 * s,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.only(right: 12 * s),
+              itemCount: homeChips.length,
+              separatorBuilder: (_, __) => SizedBox(width: 12.5 * s),
+              itemBuilder: (context, index) {
+                final chip = homeChips[index];
+                return Pressable(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _openCategory(chip.name),
+                    child: SizedBox(
+                      width: 54 * s,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 54 * s,
+                            height: 54 * s,
+                            clipBehavior: Clip.antiAlias,
+                            decoration: BoxDecoration(
+                              color: tints[index % tints.length],
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(10 * s),
+                              ),
+                            ),
+                            padding: EdgeInsets.all(2.5 * s),
+                            child: Image.asset(
+                              'assets/home/tile_${chip.name.toLowerCase()}.png',
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => Icon(
+                                chip.icon,
+                                size: 28 * s,
+                                color: chip.accent,
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: 7 * s),
+                          SizedBox(
+                            height: 15 * s,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                chip.name,
+                                maxLines: 1,
+                                textAlign: TextAlign.center,
+                                style: _style(
+                                  11 * s,
+                                  FontWeight.w600,
+                                  const Color(0xFF1E1E1E),
+                                  height: 1.2,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildProductCount(ProductProvider productProvider) {
-    final l10n = AppLocalizations.of(context);
-    final brand = productProvider.selectedBrand;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: Row(
+  /// The grocery strip runs edge to edge and the first product cards
+  /// overlap its lower edge, as in the reference.
+  Widget _buildFreshBanner(BuildContext context, ProductProvider provider) {
+    final s = _scale(context);
+    final height = 122.6 * s;
+    final overlap = 20 * s;
+    final source = provider.filteredProducts.isNotEmpty
+        ? provider.filteredProducts
+        : provider.allProducts;
+    final picks = source.take(8).toList();
+    return SizedBox(
+      height: height + (picks.isEmpty ? 10 * s : 121 * s),
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          Expanded(
-            child: Text(
-              l10n.homeProductsFound(productProvider.productTotal),
-              style: GoogleFonts.poppins(
-                color: const Color(0xFF757575),
-                fontSize: 12.5,
-                fontWeight: FontWeight.w500,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: height,
+            child: _freshBanner(context, height, s),
           ),
-          if (brand != null)
-            InputChip(
-              label: Text(
-                brand,
-                style: const TextStyle(fontSize: 12),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+          if (picks.isNotEmpty)
+            Positioned(
+              top: height - overlap,
+              left: 0,
+              right: 0,
+              height: 141 * s,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.symmetric(horizontal: 8.5 * s),
+                itemCount: picks.length,
+                separatorBuilder: (_, __) => SizedBox(width: 7.5 * s),
+                itemBuilder: (context, index) => _QuickPickCard(
+                  product: picks[index],
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ProductDetailScreen(productId: picks[index].id),
+                    ),
+                  ),
+                ),
               ),
-              onDeleted: () => productProvider.setBrand(null),
-              backgroundColor: AppConstants.primaryColor.withValues(alpha: 0.1),
             ),
         ],
       ),
     );
   }
 
-  Widget _buildGridEmpty(ProductProvider productProvider) {
+  Widget _freshBanner(BuildContext context, double height, double s) {
+    return Pressable(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => MainShell.goTo(context, MainShell.categories),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFFFF3E7), Color(0xFFFFECDA)],
+            ),
+          ),
+          child: Stack(
+            children: [
+              const Positioned.fill(
+                child: CustomPaint(painter: _FreshWavePainter()),
+              ),
+              Positioned(
+                right: 78 * s,
+                top: 10 * s,
+                width: 114 * s,
+                height: 94 * s,
+                child: Image.asset(
+                  'assets/home/grocery_bag.png',
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Icon(
+                    Icons.shopping_bag_rounded,
+                    size: 54,
+                    color: Color(0xFFE5641A),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 58 * s,
+                top: 9 * s,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Fresh',
+                      maxLines: 1,
+                      style: _style(
+                        24 * s,
+                        FontWeight.w700,
+                        const Color(0xFF1E1E1E),
+                        height: 0.95,
+                        spacing: -0.5,
+                      ),
+                    ),
+                    Text(
+                      'Grocery',
+                      maxLines: 1,
+                      style: _style(
+                        24 * s,
+                        FontWeight.w700,
+                        const Color(0xFFF28A1F),
+                        height: 0.95,
+                        spacing: -0.5,
+                      ),
+                    ),
+                    SizedBox(height: 2 * s),
+                    Text(
+                      'Farm Fresh • Quality Assured • Delivered with Care',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _style(
+                        6 * s,
+                        FontWeight.w600,
+                        const Color(0xFF4A3A2E),
+                      ),
+                    ),
+                    SizedBox(height: 6 * s),
+                    Container(
+                      height: 14 * s,
+                      padding: EdgeInsets.symmetric(horizontal: 6 * s),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF6A04A),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _Leaf(
+                            width: 4.6 * s,
+                            height: 6.2 * s,
+                            turn: -0.5,
+                            colors: const [Color(0xFFD96A12)],
+                          ),
+                          SizedBox(width: 3 * s),
+                          Text(
+                            'Freshness you can trust, every day!',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _style(
+                              5.2 * s,
+                              FontWeight.w600,
+                              Colors.white,
+                            ),
+                          ),
+                          SizedBox(width: 4 * s),
+                          _Leaf(
+                            width: 4.6 * s,
+                            height: 6.2 * s,
+                            turn: 0.5,
+                            colors: const [Color(0xFFD96A12)],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Product feed
+  // ---------------------------------------------------------------------------
+
+  List<Widget> _categorySlivers(
+    BuildContext context,
+    ProductProvider provider,
+  ) {
+    final category = provider.selectedCategory;
+    final fallback = provider.allProducts
+        .where((p) => provider.inCategoryGroup(p, category))
+        .toList();
+    final products = provider.filteredProducts.isNotEmpty
+        ? provider.filteredProducts
+        : fallback;
+
+    return [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 12, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  category,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: AppConstants.textPrimaryColor,
+                  ),
+                ),
+              ),
+              Pressable(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => CategoryListingScreen(
+                        title: category,
+                        initialCategory: category,
+                      ),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Text(
+                      'See all',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppConstants.primaryColor,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      if (provider.listingLoading && products.isEmpty)
+        const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: ProductGridSkeleton(itemCount: 4),
+          ),
+        )
+      else if (products.isEmpty)
+        SliverToBoxAdapter(child: _buildEmpty(context, provider))
+      else
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          sliver: SliverLayoutBuilder(
+            builder: (context, constraints) => SliverGrid(
+              gridDelegate: ProductCardMetrics.delegate(
+                width: constraints.crossAxisExtent,
+              ),
+              delegate: SliverChildBuilderDelegate(
+                (context, index) => ProductCard(
+                  product: products[index],
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ProductDetailScreen(productId: products[index].id),
+                    ),
+                  ),
+                ),
+                childCount: products.length,
+              ),
+            ),
+          ),
+        ),
+    ];
+  }
+
+  Widget _buildEmpty(BuildContext context, ProductProvider provider) {
     final l10n = AppLocalizations.of(context);
-    if (productProvider.isLoading || productProvider.listingLoading) {
+    if (provider.isLoading || provider.listingLoading) {
       return const Padding(
         padding: EdgeInsets.only(top: 8),
         child: ProductGridSkeleton(itemCount: 4),
       );
     }
-    final failed = productProvider.loadFailed;
+    final failed = provider.loadFailed || provider.listingFailed;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
       child: Column(
         children: [
           Icon(
-            failed ? Iconsax.wifi_square_copy : Iconsax.box_copy,
-            size: 56,
-            color: Colors.grey[300],
+            failed ? Icons.wifi_off_rounded : Icons.inventory_2_outlined,
+            size: 48,
+            color: const Color(0xFFC7CEC8),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Text(
             failed ? l10n.homeLoadFailed : l10n.homeNoProducts,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: GoogleFonts.poppins(
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: const Color(0xFF757575),
+              color: const Color(0xFF5B645E),
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 4),
           Text(
             failed ? l10n.homeLoadFailedBody : l10n.homeNoProductsBody,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[500]),
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              color: AppConstants.textSecondaryColor,
+            ),
           ),
           if (failed) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             Pressable(
               child: OutlinedButton(
-                onPressed: productProvider.reload,
+                onPressed: provider.reload,
                 child: Text(
                   l10n.homeRetry,
                   maxLines: 1,
@@ -1209,60 +1194,615 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
 
-  Widget _buildProductGrid(ProductProvider productProvider) {
-    final products = productProvider.filteredProducts;
-    if (products.isEmpty) {
-      return SliverToBoxAdapter(child: _buildGridEmpty(productProvider));
-    }
-    return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      sliver: SliverLayoutBuilder(
-        builder: (context, constraints) {
-          return SliverGrid(
-            gridDelegate: ProductCardMetrics.delegate(
-              width: constraints.crossAxisExtent,
-            ),
-            delegate: SliverChildBuilderDelegate((_, index) {
-              if (index >= products.length - 2) {
-                WidgetsBinding.instance.addPostFrameCallback(
-                  (_) => productProvider.loadMore(),
-                );
-              }
-              return _productCell(products[index]);
-            }, childCount: products.length),
-          );
-        },
-      ),
+class _FreshWavePainter extends CustomPainter {
+  const _FreshWavePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final orange = Path()
+      ..moveTo(0, h * 0.63)
+      ..cubicTo(w * 0.18, h * 0.74, w * 0.40, h * 0.72, w * 0.56, h * 0.53)
+      ..cubicTo(w * 0.72, h * 0.35, w * 0.86, h * 0.33, w, h * 0.335)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      orange,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFF9B36C), Color(0xFFF5A254)],
+        ).createShader(Rect.fromLTWH(0, h * 0.3, w, h * 0.7)),
+    );
+    final crest = Path()
+      ..moveTo(w * 0.42, h * 0.62)
+      ..cubicTo(w * 0.60, h * 0.42, w * 0.80, h * 0.27, w, h * 0.25)
+      ..lineTo(w, h * 0.335)
+      ..cubicTo(w * 0.86, h * 0.33, w * 0.72, h * 0.35, w * 0.56, h * 0.52)
+      ..cubicTo(w * 0.50, h * 0.58, w * 0.46, h * 0.61, w * 0.42, h * 0.62)
+      ..close();
+    canvas.drawPath(
+      crest,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [Color(0xFFFDE9D0), Color(0xFFFACD9C)],
+        ).createShader(Rect.fromLTWH(0, h * 0.2, w, h * 0.45)),
     );
   }
 
-  Widget _productCell(Product product) {
-    return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ProductDetailScreen(productId: product.id),
-        ),
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _Leaf extends StatelessWidget {
+  final double width;
+  final double height;
+  final double turn;
+  final List<Color> colors;
+
+  const _Leaf({
+    required this.width,
+    required this.height,
+    required this.turn,
+    this.colors = _leafGreens,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      height: height,
+      child: CustomPaint(
+        painter: _LeafPainter(turn: turn, colors: colors),
       ),
-      child: ProductCard(product: product),
     );
   }
 }
 
-class _ZigzagClipper extends CustomClipper<Path> {
+class _LeafPainter extends CustomPainter {
+  final double turn;
+  final List<Color> colors;
+
+  const _LeafPainter({required this.turn, required this.colors});
+
   @override
-  Path getClip(Size size) {
-    final path = Path()..moveTo(0, size.height);
-    const tooth = 24.0;
-    for (double x = 0; x <= size.width + tooth; x += tooth) {
-      path.lineTo(x, (x / tooth).round().isEven ? 0 : size.height);
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.rotate(turn);
+    final w = size.width;
+    final h = size.height;
+    final shape = Path()
+      ..moveTo(0, h / 2)
+      ..quadraticBezierTo(-w * 0.62, h * 0.04, 0, -h / 2)
+      ..quadraticBezierTo(w * 0.62, h * 0.04, 0, h / 2)
+      ..close();
+    final leafPaint = Paint();
+    if (colors.length >= 2) {
+      leafPaint.shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: colors,
+      ).createShader(Rect.fromCenter(center: Offset.zero, width: w, height: h));
+    } else {
+      leafPaint.color = colors.first;
     }
-    path.lineTo(size.width, size.height);
-    path.close();
-    return path;
+    canvas.drawPath(shape, leafPaint);
+    canvas.drawLine(
+      Offset(0, h * 0.36),
+      Offset(0, -h * 0.34),
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.45)
+        ..strokeWidth = math.max(0.5, w * 0.045)
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.restore();
   }
 
   @override
-  bool shouldReclip(_ZigzagClipper oldClipper) => false;
+  bool shouldRepaint(covariant _LeafPainter oldDelegate) =>
+      oldDelegate.turn != turn || oldDelegate.colors != colors;
+}
+
+class _PromoCard extends StatelessWidget {
+  final _PromoSlide slide;
+
+  const _PromoCard({required this.slide});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _scale(context);
+    const green = Color(0xFF3D7A22);
+    const dark = Color(0xFF1F1F1F);
+    final title = _style(
+      18 * s,
+      FontWeight.w700,
+      dark,
+      height: 0.98,
+      spacing: -0.3,
+    );
+    return Pressable(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => MainShell.goTo(context, MainShell.categories),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: slide.colors,
+              stops: const [0, 0.55, 1],
+            ),
+          ),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final h = box.maxHeight;
+              return Stack(
+                children: [
+                  Positioned(
+                    right: -14 * s,
+                    bottom: -h * 0.17,
+                    child: Container(
+                      width: box.maxWidth * 0.62,
+                      height: h * 0.42,
+                      decoration: const BoxDecoration(
+                        color: Color(0xB3FFFFFF),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: slide.imageInset * s,
+                    top: 4 * s,
+                    bottom: 5 * s,
+                    width: slide.imageWidth * s,
+                    child: Image.asset(
+                      slide.image,
+                      fit: BoxFit.contain,
+                      alignment: Alignment.centerRight,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
+                  ),
+                  if (slide.leaves) ...[
+                    Positioned(
+                      left: -7 * s,
+                      bottom: -9 * s,
+                      child: _Leaf(width: 30 * s, height: 36 * s, turn: -0.55),
+                    ),
+                    Positioned(
+                      left: 5 * s,
+                      bottom: -12 * s,
+                      child: _Leaf(width: 22 * s, height: 26 * s, turn: -1.25),
+                    ),
+                    Positioned(
+                      right: -9 * s,
+                      top: h * 0.56,
+                      child: _Leaf(width: 30 * s, height: 34 * s, turn: 0.7),
+                    ),
+                    Positioned(
+                      right: 2 * s,
+                      top: 1 * s,
+                      child: _Leaf(width: 12 * s, height: 14 * s, turn: 0.85),
+                    ),
+                  ],
+                  Positioned(
+                    right: 7.5 * s,
+                    top: 7.5 * s,
+                    child: Container(
+                      width: 41 * s,
+                      height: 41 * s,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFCBD98F),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            slide.badgeTop,
+                            maxLines: 1,
+                            style: _style(
+                              4.6 * s,
+                              FontWeight.w600,
+                              green,
+                              height: 1.1,
+                            ),
+                          ),
+                          Text(
+                            slide.badgeMain,
+                            maxLines: 1,
+                            style: _style(
+                              11.5 * s,
+                              FontWeight.w800,
+                              const Color(0xFF1F5B1A),
+                              height: 1.0,
+                            ),
+                          ),
+                          Text(
+                            slide.badgeBottom,
+                            maxLines: 1,
+                            style: _style(
+                              4.6 * s,
+                              FontWeight.w600,
+                              green,
+                              height: 1.1,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 16.5 * s,
+                    right: 184.5 * s,
+                    top: 9.5 * s,
+                    bottom: 6 * s,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          height: 9.5 * s,
+                          padding: EdgeInsets.symmetric(horizontal: 4.5 * s),
+                          decoration: const BoxDecoration(
+                            color: green,
+                            borderRadius: BorderRadius.all(
+                              Radius.circular(999),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.home_rounded,
+                                size: 5.5 * s,
+                                color: Colors.white,
+                              ),
+                              SizedBox(width: 2 * s),
+                              Text(
+                                slide.kicker,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: _style(
+                                  6.2 * s,
+                                  FontWeight.w700,
+                                  Colors.white,
+                                  spacing: 0.25,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(height: 5 * s),
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: '${slide.titleTop}\n',
+                                style: title,
+                              ),
+                              TextSpan(
+                                text: slide.titleAccent,
+                                style: title.copyWith(color: green),
+                              ),
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: Padding(
+                                  padding: EdgeInsets.only(left: 3 * s),
+                                  child: _Leaf(
+                                    width: 9 * s,
+                                    height: 11 * s,
+                                    turn: -0.6,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          maxLines: 2,
+                        ),
+                        SizedBox(height: 3 * s),
+                        Text(
+                          slide.subtitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: _style(
+                            6.3 * s,
+                            FontWeight.w500,
+                            const Color(0xFF2B2B2B),
+                            height: 1.0,
+                          ),
+                        ),
+                        SizedBox(height: 6 * s),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final (index, feature)
+                                in slide.features.indexed)
+                              Expanded(
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      index == 1
+                                          ? Iconsax.shield_tick_copy
+                                          : Iconsax.verify_copy,
+                                      size: 12 * s,
+                                      color: const Color(0xFF6F9B40),
+                                    ),
+                                    SizedBox(width: 3.5 * s),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            '${feature.$1}\n${feature.$2}',
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: _style(
+                                              5.6 * s,
+                                              FontWeight.w600,
+                                              dark,
+                                              height: 1.05,
+                                            ),
+                                          ),
+                                          Text(
+                                            feature.$3,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: _style(
+                                              4.6 * s,
+                                              FontWeight.w500,
+                                              const Color(0xFF6B6B6B),
+                                              height: 1.15,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                        const Spacer(),
+                        Row(
+                          children: [
+                            Container(
+                              height: 13 * s,
+                              padding: EdgeInsets.only(
+                                left: 7 * s,
+                                right: 2 * s,
+                              ),
+                              decoration: const BoxDecoration(
+                                color: green,
+                                borderRadius: BorderRadius.all(
+                                  Radius.circular(999),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Shop Now',
+                                    maxLines: 1,
+                                    style: _style(
+                                      6.4 * s,
+                                      FontWeight.w700,
+                                      Colors.white,
+                                    ),
+                                  ),
+                                  SizedBox(width: 3 * s),
+                                  Container(
+                                    width: 9.5 * s,
+                                    height: 9.5 * s,
+                                    decoration: const BoxDecoration(
+                                      color: Colors.white,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 6.5 * s,
+                                      color: green,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(width: 12 * s),
+                            Icon(
+                              Iconsax.truck_copy,
+                              size: 12 * s,
+                              color: green,
+                            ),
+                            SizedBox(width: 3 * s),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Fast & Safe',
+                                  maxLines: 1,
+                                  style: _style(
+                                    5.4 * s,
+                                    FontWeight.w600,
+                                    dark,
+                                    height: 1.15,
+                                  ),
+                                ),
+                                Text(
+                                  'Delivery',
+                                  maxLines: 1,
+                                  style: _style(
+                                    5.4 * s,
+                                    FontWeight.w600,
+                                    dark,
+                                    height: 1.15,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One compact product card of the row under the grocery strip.
+class _QuickPickCard extends StatelessWidget {
+  final Product product;
+  final VoidCallback onTap;
+
+  const _QuickPickCard({required this.product, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _scale(context);
+    final wishlist = context.watch<WishlistProvider>();
+    final wished = wishlist.isWishlisted(product.id);
+    final url = product.imageUrl ?? '';
+    return Pressable(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: 114 * s,
+          padding: EdgeInsets.all(5 * s),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.all(Radius.circular(13 * s)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  Container(
+                    height: 84 * s,
+                    alignment: Alignment.center,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF5F6F8),
+                      borderRadius: BorderRadius.all(Radius.circular(9 * s)),
+                    ),
+                    child: url.isEmpty
+                        ? Text(
+                            product.name.isNotEmpty ? product.name[0] : '?',
+                            maxLines: 1,
+                            style: _style(
+                              28 * s,
+                              FontWeight.w600,
+                              Colors.grey.withValues(alpha: 0.5),
+                            ),
+                          )
+                        : AppNetworkImage(
+                            url,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) =>
+                                const SizedBox.shrink(),
+                          ),
+                  ),
+                  Positioned(
+                    right: 5 * s,
+                    top: 5 * s,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => wishlist.toggle(product),
+                      child: Padding(
+                        padding: EdgeInsets.all(2 * s),
+                        child: Icon(
+                          wished ? Iconsax.heart : Iconsax.heart_copy,
+                          size: 15 * s,
+                          color: wished
+                              ? AppConstants.primaryColor
+                              : const Color(0xFF3F3F3F),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 5 * s),
+              Text(
+                product.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: _style(
+                  10 * s,
+                  FontWeight.w600,
+                  const Color(0xFF1A1A1A),
+                  height: 1.2,
+                ),
+              ),
+              const Spacer(),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '₹',
+                    maxLines: 1,
+                    style: _style(
+                      10.5 * s,
+                      FontWeight.w700,
+                      const Color(0xFF111111),
+                      height: 1.2,
+                    ),
+                  ),
+                  SizedBox(width: 1 * s),
+                  Text(
+                    _rupees(product.price),
+                    maxLines: 1,
+                    style: _style(
+                      13 * s,
+                      FontWeight.w700,
+                      const Color(0xFF111111),
+                      height: 1.2,
+                    ),
+                  ),
+                  if (product.originalPrice > product.price) ...[
+                    SizedBox(width: 4 * s),
+                    Text(
+                      '₹${_rupees(product.originalPrice)}',
+                      maxLines: 1,
+                      style:
+                          _style(
+                            9 * s,
+                            FontWeight.w500,
+                            const Color(0xFF9A9A9A),
+                            height: 1.2,
+                          ).merge(
+                            const TextStyle(
+                              decoration: TextDecoration.lineThrough,
+                            ),
+                          ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

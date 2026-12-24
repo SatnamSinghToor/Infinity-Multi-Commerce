@@ -7,7 +7,7 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/product_provider.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 import '../utils/constants.dart';
 import 'main_shell.dart';
 import '../widgets/gradient_app_bar.dart';
@@ -39,7 +39,7 @@ class _BrandsScreenState extends State<BrandsScreen> {
       _loadFailed = false;
     });
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('brands')
           .select()
           .order('name');

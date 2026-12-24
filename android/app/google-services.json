@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "245791582484",
+    "project_number": "300662864028",
     "project_id": "infinity-store-org",
     "storage_bucket": "infinity-store-org.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:245791582484:android:7665b9a96d74803382fa01",
+        "mobilesdk_app_id": "1:300662864028:android:3505c016b398db71841559",
         "android_client_info": {
           "package_name": "com.infinitystore.app"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCyjbQ8e997NeVzmD2vhvDEPA79Gjbf7HU"
+          "current_key": "AIzaSyA23xU9qTg8Ln1_BOWiKFlbJvs-7TX99Xo"
         }
       ],
       "services": {

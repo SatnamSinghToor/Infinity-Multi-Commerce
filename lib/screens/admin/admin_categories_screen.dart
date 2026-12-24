@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:infinity/l10n/app_localizations.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/gradient_app_bar.dart';
@@ -37,12 +37,12 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
       _loadFailed = false;
     });
     try {
-      final cats = await SupabaseService.client
+      final cats = await FirebaseService.client
           .from('categories')
           .select('id, name, parent_id, sort_order, is_active')
           .order('sort_order')
           .order('name');
-      final products = await SupabaseService.client
+      final products = await FirebaseService.client
           .from('products')
           .select('category_id');
       final counts = <String, int>{};
@@ -204,12 +204,12 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
     };
     try {
       if (existing == null) {
-        await SupabaseService.client.from('categories').insert({
+        await FirebaseService.client.from('categories').insert({
           ...data,
           'parent_id': parentId,
         });
       } else {
-        await SupabaseService.client
+        await FirebaseService.client
             .from('categories')
             .update(data)
             .eq('id', existing['id'] as String);
@@ -280,7 +280,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
     );
     if (ok != true) return;
     try {
-      await SupabaseService.client.from('categories').delete().eq('id', id);
+      await FirebaseService.client.from('categories').delete().eq('id', id);
       _toast(l10n.adminCategoriesDeleted);
       await _load();
     } catch (e) {
@@ -291,7 +291,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
 
   Future<void> _setActive(Map<String, dynamic> row, bool value) async {
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('categories')
           .update({'is_active': value})
           .eq('id', row['id'] as String);

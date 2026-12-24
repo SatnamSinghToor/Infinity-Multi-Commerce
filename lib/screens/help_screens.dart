@@ -6,7 +6,7 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../providers/order_provider.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 import '../utils/constants.dart';
 import '../utils/format.dart';
 import '../utils/tokens.dart';
@@ -200,7 +200,7 @@ Future<bool> _sendFeedback({
   int? rating,
 }) async {
   try {
-    await SupabaseService.client.from('app_feedback').insert({
+    await FirebaseService.client.from('app_feedback').insert({
       'kind': kind,
       'title': title,
       'message': message,
@@ -362,7 +362,7 @@ class _ProductRequestsScreenState extends State<ProductRequestsScreen> {
   Future<void> _load() async {
     setState(() => _loadFailed = false);
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('app_feedback')
           .select('title, message, status, created_at')
           .eq('kind', 'product_request')

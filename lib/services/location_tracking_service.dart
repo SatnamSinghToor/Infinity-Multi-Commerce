@@ -5,7 +5,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
-import 'supabase_service.dart';
+import 'firebase_service.dart';
 
 class LocationTrackingService {
   LocationTrackingService._();
@@ -79,7 +79,7 @@ class LocationTrackingService {
     final partnerId = _partnerId;
     if (partnerId == null) return;
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('delivery_partners')
           .update({
             'last_lat': position.latitude,
@@ -100,13 +100,13 @@ class LocationTrackingService {
           'longitude': position.longitude,
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         };
-        final updated = await SupabaseService.client
+        final updated = await FirebaseService.client
             .from('delivery_tracking')
             .update(values)
             .eq('order_id', orderId)
             .select('order_id');
         if (updated.isEmpty) {
-          await SupabaseService.client
+          await FirebaseService.client
               .from('delivery_tracking')
               .upsert(values, onConflict: 'order_id');
         }

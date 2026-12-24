@@ -6,7 +6,7 @@ import 'package:infinity/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/format.dart';
 import '../../utils/safe_state.dart';
@@ -43,7 +43,7 @@ class _SellerEarningsScreenState extends State<SellerEarningsScreen> {
       _loadFailed = false;
     });
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('orders')
           .select(
             'id, total_amount, commission_amount, seller_payout, created_at',

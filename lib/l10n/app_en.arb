@@ -12,11 +12,15 @@
   "@navCart": {
     "description": "Bottom navigation: what the customer is about to buy."
   },
+  "navOrders": "Orders",
+  "@navOrders": {
+    "description": "Bottom navigation label for customer order history"
+  },
   "navProfile": "Profile",
   "@navProfile": {
     "description": "Bottom navigation: the customer's own account and orders."
   },
-  "cartTitle": "My Cart",
+  "cartTitle": "Checkout",
   "@cartTitle": {
     "description": "Cart screen: the heading in the top bar."
   },
@@ -3055,11 +3059,11 @@
   "@authSkip": {
     "description": "Sign-in: skip to the shop."
   },
-  "authHeading": "Log In or Sign Up",
+  "authHeading": "Welcome Back!",
   "@authHeading": {
     "description": "Sign-in: heading of the page."
   },
-  "authHeadingSub": "Enter your email or mobile number",
+  "authHeadingSub": "Sign in to continue shopping",
   "@authHeadingSub": {
     "description": "Sign-in: line under the heading."
   },
@@ -3067,7 +3071,7 @@
   "@authForgot": {
     "description": "Sign-in: link to the reset page."
   },
-  "authAgree": "By continuing, you agree to {app}'\n",
+  "authAgree": "By continuing you agree to our ",
   "@authAgree": {
     "description": "Sign-in: small print before the policy links, ending in a line break.",
     "placeholders": {
@@ -3112,7 +3116,7 @@
   "@authSignUp": {
     "description": "Sign-in: the register button."
   },
-  "authContinue": "Continue",
+  "authContinue": "Sign In",
   "@authContinue": {
     "description": "Sign-in: the main button."
   },
@@ -5925,7 +5929,7 @@
   "@checkoutSaveAndProceed": {
     "description": "Receiver sheet: button that keeps the name and phone and carries on to payment."
   },
-  "checkoutPayTitle": "Select payment method",
+  "checkoutPayTitle": "Payment Method",
   "@checkoutPayTitle": {
     "description": "Payment screen: title."
   },
@@ -5942,7 +5946,7 @@
   "@checkoutPayNow": {
     "description": "Payment screen: button that pays online and places the order."
   },
-  "cartProceedToPay": "Select Payment Method",
+  "cartProceedToPay": "Select Payment",
   "@cartProceedToPay": {
     "description": "Cart: the bottom button that goes on to choosing how to pay."
   },

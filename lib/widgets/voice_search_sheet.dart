@@ -441,13 +441,13 @@ class _VoiceSearchSheetState extends State<_VoiceSearchSheet>
                           end: Alignment.bottomRight,
                           colors: _listening
                               ? const [
-                                  Color(0xFFFFD9A8),
-                                  Color(0xFFFFF1DC),
+                                  Color(0xFFD6EFD4),
+                                  Color(0xFFF1FAF0),
                                   Colors.white,
                                 ]
                               : const [
-                                  Color(0xFFFFD8BC),
-                                  Color(0xFFFFF6EF),
+                                  Color(0xFFCDEBCB),
+                                  Color(0xFFF4FBF3),
                                   Colors.white,
                                 ],
                         ),
@@ -1098,8 +1098,8 @@ class _ListeningGlowPainter extends CustomPainter {
   const _ListeningGlowPainter({required this.phase, required this.level});
 
   static const _pools = [
-    (Color(0xFFFF6A00), 1.0, 0.0, 0.62),
-    (Color(0xFFFF4D8D), -1.0, 0.33, 0.52),
+    (Color(0xFF0E9F18), 1.0, 0.0, 0.62),
+    (Color(0xFF7CCB60), -1.0, 0.33, 0.52),
     (Color(0xFFFFB300), 2.0, 0.66, 0.46),
   ];
 

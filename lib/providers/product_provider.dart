@@ -6,11 +6,9 @@ import 'dart:async';
 
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
-import 'package:supabase/supabase.dart'
-    show PostgresChangeEvent, RealtimeChannel;
 
 import '../models/product.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 
 class HomeChip {
   final String name;
@@ -141,7 +139,7 @@ class ProductProvider extends ChangeNotifier {
   }
 
   void _watchInventory() {
-    _productsChannel = SupabaseService.client
+    _productsChannel = FirebaseService.client
         .channel('products-inventory')
         .onPostgresChanges(
           event: PostgresChangeEvent.all,
@@ -165,7 +163,7 @@ class ProductProvider extends ChangeNotifier {
     _inventoryDebounce?.cancel();
     final channel = _productsChannel;
     if (channel != null) {
-      unawaited(SupabaseService.client.removeChannel(channel));
+      unawaited(FirebaseService.client.removeChannel(channel));
     }
     super.dispose();
   }
@@ -276,7 +274,7 @@ class ProductProvider extends ChangeNotifier {
       params['p_seller_id'] = sellerId;
     }
 
-    final rows = await SupabaseService.client.rpc(
+    final rows = await FirebaseService.client.rpc(
       'browse_products',
       params: params,
     );
@@ -320,7 +318,7 @@ class ProductProvider extends ChangeNotifier {
     }
     final cleanBrand = brand?.trim() ?? '';
     if (cleanBrand.isNotEmpty) params['p_brands'] = [cleanBrand];
-    final rows = await SupabaseService.client.rpc(
+    final rows = await FirebaseService.client.rpc(
       'search_products',
       params: params,
     );
@@ -428,13 +426,15 @@ class ProductProvider extends ChangeNotifier {
     if (!silent) notifyListeners();
 
     try {
-      final client = SupabaseService.client;
+      final client = FirebaseService.client;
 
-      final categoryRows = await client
-          .from('categories')
-          .select('id, name, parent_id, sort_order, image_url, icon_url')
-          .eq('is_active', true)
-          .order('name');
+      final categoryRows =
+          (await client
+                  .from('categories')
+                  .select('id, name, parent_id, sort_order, image_url, icon_url')
+                  .eq('is_active', true)
+                  .order('name'))
+              as List<Map<String, dynamic>>;
 
       final topRows = categoryRows
           .where((row) => row['parent_id'] == null)

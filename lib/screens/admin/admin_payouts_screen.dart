@@ -6,7 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 import '../../models/payout_request.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/format.dart';
 import '../../utils/safe_state.dart';
@@ -41,7 +41,7 @@ class _AdminPayoutsScreenState extends State<AdminPayoutsScreen> {
       _loadFailed = false;
     });
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('payout_requests')
           .select()
           .order('status')
@@ -106,11 +106,11 @@ class _AdminPayoutsScreenState extends State<AdminPayoutsScreen> {
 
     safeSetState(() => _updatingIds.add(request.id));
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('payout_requests')
           .update({
             'status': approve ? 'approved' : 'rejected',
-            'decided_by': SupabaseService.client.auth.currentUser?.id,
+            'decided_by': FirebaseService.client.auth.currentUser?.id,
             'decided_at': DateTime.now().toIso8601String(),
             'decision_note': approve
                 ? 'Approved. The transfer will follow.'
@@ -168,7 +168,7 @@ class _AdminPayoutsScreenState extends State<AdminPayoutsScreen> {
 
     safeSetState(() => _updatingIds.add(request.id));
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('payout_requests')
           .update({
             'status': 'paid',

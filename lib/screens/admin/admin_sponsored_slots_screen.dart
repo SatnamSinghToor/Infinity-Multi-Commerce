@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:infinity/l10n/app_localizations.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/gradient_app_bar.dart';
@@ -40,7 +40,7 @@ class _AdminSponsoredSlotsScreenState extends State<AdminSponsoredSlotsScreen> {
       _loadFailed = false;
     });
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('sponsored_slots')
           .select('*, products(name)')
           .order('created_at', ascending: false);
@@ -57,7 +57,7 @@ class _AdminSponsoredSlotsScreenState extends State<AdminSponsoredSlotsScreen> {
     final now = DateTime.now();
     safeSetState(() => _updatingIds.add(id));
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('sponsored_slots')
           .update({
             'status': 'APPROVED',
@@ -119,7 +119,7 @@ class _AdminSponsoredSlotsScreenState extends State<AdminSponsoredSlotsScreen> {
 
     safeSetState(() => _updatingIds.add(id));
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('sponsored_slots')
           .update({
             'status': 'REJECTED',

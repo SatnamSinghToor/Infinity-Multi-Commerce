@@ -352,9 +352,9 @@ class ViewCartPill extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 10, 12, 10),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [AppConstants.primaryColor, Color(0xFFFF8A2B)],
+                colors: [AppConstants.primaryColor, Color(0xFF37B842)],
               ),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(999),
               boxShadow: [
                 BoxShadow(
                   color: AppConstants.primaryColor.withValues(alpha: 0.4),

@@ -4,7 +4,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:supabase/supabase.dart';
 
 import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
@@ -13,7 +12,7 @@ import '../providers/order_provider.dart';
 import '../providers/product_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../providers/wishlist_provider.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 
 class AppLifecycleRecovery extends StatefulWidget {
   final Widget child;
@@ -51,7 +50,7 @@ class _AppLifecycleRecoveryState extends State<AppLifecycleRecovery>
         state == AppLifecycleState.detached) {
       _backgroundedAt ??= DateTime.now();
 
-      SupabaseService.client.auth.stopAutoRefresh();
+      FirebaseService.client.auth.stopAutoRefresh();
       return;
     }
 
@@ -60,7 +59,7 @@ class _AppLifecycleRecoveryState extends State<AppLifecycleRecovery>
     _backgroundedAt = null;
     if (pausedAt == null) return;
     if (DateTime.now().difference(pausedAt) < _refreshAfter) {
-      SupabaseService.client.auth.startAutoRefresh();
+      FirebaseService.client.auth.startAutoRefresh();
       return;
     }
     unawaited(_recoverAfterPause());
@@ -69,7 +68,7 @@ class _AppLifecycleRecoveryState extends State<AppLifecycleRecovery>
   Future<void> _recoverAfterPause() async {
     if (_recovering) return;
     _recovering = true;
-    final client = SupabaseService.client;
+    final client = FirebaseService.client;
 
     try {
       final session = client.auth.currentSession;

@@ -2,10 +2,8 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:supabase/supabase.dart'
-    show AuthException, AuthResponse, OAuthProvider;
 
-import 'supabase_service.dart';
+import 'firebase_service.dart';
 
 class GoogleAuthService {
   const GoogleAuthService._();
@@ -51,7 +49,7 @@ class GoogleAuthService {
       debugPrint('Google authorization token lookup failed: $e');
     }
 
-    return SupabaseService.client.auth.signInWithIdToken(
+    return FirebaseService.client.auth.signInWithIdToken(
       provider: OAuthProvider.google,
       idToken: idToken,
       accessToken: accessToken,

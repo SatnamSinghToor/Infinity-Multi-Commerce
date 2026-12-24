@@ -53,6 +53,7 @@ android/key.properties
 
 
 
+.env
 supabase/.env
 supabase/.env.*
 !supabase/.env.example
@@ -75,3 +76,6 @@ windows/flutter/ephemeral/
 android/build/
 
 .vscode/templates
+
+# local design check shots
+/home_check*.png

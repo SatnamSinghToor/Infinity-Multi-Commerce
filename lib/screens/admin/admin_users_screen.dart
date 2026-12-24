@@ -3,9 +3,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:infinity/l10n/app_localizations.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
-import 'package:supabase/supabase.dart' show FunctionException;
 
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/gradient_app_bar.dart';
@@ -27,7 +26,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
 
   bool _loadFailed = false;
 
-  String? get _selfId => SupabaseService.client.auth.currentUser?.id;
+  String? get _selfId => FirebaseService.client.auth.currentUser?.id;
 
   @override
   void initState() {
@@ -41,7 +40,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       _loadFailed = false;
     });
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('profiles')
           .select('id, full_name, phone, role, is_active')
           .order('full_name');
@@ -96,7 +95,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     final l10n = AppLocalizations.of(context);
     safeSetState(() => _deletingIds.add(userId));
     try {
-      await SupabaseService.client.functions.invoke(
+      await FirebaseService.client.functions.invoke(
         'admin-delete-user',
         body: {'user_id': userId},
       );
@@ -113,7 +112,8 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         );
       }
     } on FunctionException catch (e) {
-      final code = e.details is Map ? e.details['error'] as String? : null;
+      final details = e.details;
+      final code = details is Map ? details['error'] as String? : null;
       final message = switch (code) {
         'cannot_delete_self' => l10n.adminUsersErrSelf,
         'referred_by_others' => l10n.adminUsersErrReferred,

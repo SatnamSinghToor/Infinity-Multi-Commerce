@@ -21,6 +21,8 @@ const categoryTints = [
   Color(0xFFFCEBEF),
 ];
 
+const Color _categoryTileBg = Color(0xFFF2F4F8);
+
 String? categoryImageUrl(ProductProvider provider, String category) {
   for (final product in provider.allProducts) {
     final url = product.imageUrl;
@@ -158,7 +160,7 @@ class CategoryTile extends StatelessWidget {
               child: CategoryArt(
                 imageUrl: imageUrl,
                 icon: icon,
-                tint: tint,
+                tint: _categoryTileBg,
                 backgroundUrl: backgroundUrl,
                 hidePicture: hidePicture,
                 coverOnly: coverOnly,
@@ -171,9 +173,9 @@ class CategoryTile extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.poppins(
-                fontSize: 11.5,
-                height: 1.25,
-                fontWeight: FontWeight.w600,
+                fontSize: 12,
+                height: 1.15,
+                fontWeight: FontWeight.w500,
                 color: AppConstants.textPrimaryColor,
               ),
             ),

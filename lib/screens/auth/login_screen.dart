@@ -1,4 +1,4 @@
-// Author: SatnamSinghToor (ਲਲੋਦਾ) | Created UTC: 2026-12-19T11:20:09Z | Description: Application source for login screen.
+// Author: SatnamSinghToor (ਲਲੋਦਾ) | Created UTC: 2026-12-19T11:20:09Z | Description: SnapBuy-style sign in screen.
 
 import 'package:flutter/gestures.dart';
 import 'package:infinity/l10n/app_localizations.dart';
@@ -30,14 +30,17 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _idController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _codeController = TextEditingController();
   late final TapGestureRecognizer _termsTap;
   late final TapGestureRecognizer _privacyTap;
   bool _obscure = true;
   bool _busy = false;
+  bool _useEmail = false;
 
   bool _notFound = false;
+  bool _codeSent = false;
 
-  bool get _isEmail => _idController.text.trim().contains('@');
+  bool get _isEmail => _useEmail;
 
   String get _phone {
     var d = _idController.text.replaceAll(RegExp(r'[^0-9]'), '');
@@ -67,25 +70,39 @@ class _LoginScreenState extends State<LoginScreen> {
     _privacyTap.dispose();
     _idController.dispose();
     _passwordController.dispose();
+    _codeController.dispose();
     super.dispose();
+  }
+
+  void _setMode(bool email) {
+    if (_useEmail == email) return;
+    setState(() {
+      _useEmail = email;
+      _notFound = false;
+      _codeSent = false;
+    });
   }
 
   Future<void> _submit() async {
     if (_busy) return;
     final id = _idController.text.trim();
-    if (id.isEmpty || _passwordController.text.isEmpty) return;
+    if (id.isEmpty) return;
+    if (_isEmail && _passwordController.text.isEmpty) return;
+    if (!_isEmail && _codeSent && _codeController.text.trim().isEmpty) return;
     setState(() {
       _busy = true;
       _notFound = false;
     });
     final auth = context.read<AuthProvider>();
     bool ok;
-    ok = _isEmail
-        ? await auth.signIn(email: id, password: _passwordController.text)
-        : await auth.signInWithPhone(
-            phone: _phone,
-            password: _passwordController.text,
-          );
+    if (_isEmail) {
+      ok = await auth.signIn(email: id, password: _passwordController.text);
+    } else if (!_codeSent) {
+      ok = await auth.sendPhoneCode(phone: _phone);
+      if (ok && mounted) setState(() => _codeSent = true);
+    } else {
+      ok = await auth.verifyPhoneCode(smsCode: _codeController.text.trim());
+    }
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) {
@@ -125,7 +142,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: whiteStatusBar,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFFF5F7FB),
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, room) {
@@ -135,7 +152,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.gutter,
                 ),
-
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: room.maxHeight),
                   child: IntrinsicHeight(
@@ -151,32 +167,33 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const Spacer(),
                         const SizedBox(height: AppSpacing.lg),
-                        Center(child: _logoTile()),
-                        const SizedBox(height: AppSpacing.lg),
-                        Center(
-                          child: Text(
-                            l10n.authHeading,
-                            style: GoogleFonts.poppins(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w600,
-                              color: AppConstants.blackColor,
-                            ),
+                        Text(
+                          'Welcome Back!',
+                          style: GoogleFonts.poppins(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w600,
+                            height: 1.2,
+                            color: AppConstants.textPrimaryColor,
                           ),
                         ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Center(
-                          child: Text(
-                            l10n.authHeadingSub,
-                            style: GoogleFonts.poppins(
-                              fontSize: 13,
-                              color: AppConstants.textSecondaryColor,
-                            ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Sign in to continue shopping',
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            color: AppConstants.textSecondaryColor,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.xl),
+                        _modeToggle(),
+                        const SizedBox(height: AppSpacing.lg),
+                        _fieldLabel(_isEmail ? 'Email Address' : 'Phone Number'),
+                        const SizedBox(height: 7),
                         _idField(),
                         const SizedBox(height: AppSpacing.md),
-                        _passwordField(),
+                        _fieldLabel(_isEmail || !_codeSent ? 'Password' : 'SMS Code'),
+                        const SizedBox(height: 7),
+                        _secondField(),
                         Align(
                           alignment: Alignment.centerRight,
                           child: Pressable(
@@ -188,12 +205,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                               child: Text(
-                                l10n.authForgot,
+                                'Forgot password?',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.poppins(
                                   fontSize: 12.5,
-                                  fontWeight: FontWeight.w500,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppConstants.primaryColor,
                                 ),
                               ),
                             ),
@@ -203,6 +221,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: AppSpacing.xs),
                         _continueButton(isLoading),
                         const GoogleAuthButton(),
+                        const SizedBox(height: AppSpacing.md),
+                        _appleButton(),
                         const Spacer(),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(
@@ -227,7 +247,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   recognizer: _termsTap,
                                   style: const TextStyle(
                                     color: AppConstants.primaryColor,
-                                    fontWeight: FontWeight.w500,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                                 TextSpan(text: l10n.authAnd),
@@ -236,7 +256,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   recognizer: _privacyTap,
                                   style: const TextStyle(
                                     color: AppConstants.primaryColor,
-                                    fontWeight: FontWeight.w500,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ],
@@ -256,66 +276,159 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _logoTile() {
-    return Image.asset(
-      'assets/logo/infinity_logo.png',
-      height: 64,
-      fit: BoxFit.contain,
-      excludeFromSemantics: true,
+  Widget _fieldLabel(String text) {
+    return Row(
+      children: [
+        Text(
+          text,
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: AppConstants.textPrimaryColor,
+          ),
+        ),
+        const SizedBox(width: 3),
+        const Text(
+          '*',
+          style: TextStyle(color: AppConstants.dangerColor, fontSize: 14),
+        ),
+      ],
     );
   }
 
-  Widget _idField() {
-    final l10n = AppLocalizations.of(context);
-    return TextField(
-      controller: _idController,
-      onChanged: (_) => setState(() => _notFound = false),
-      keyboardType: TextInputType.emailAddress,
-      textInputAction: TextInputAction.next,
-      decoration: authFieldDecoration(
-        hint: _isEmail ? l10n.authEmailHint : l10n.authIdHint,
-        prefix: _isEmail
-            ? const Icon(Iconsax.sms_copy, color: AppConstants.textSecondaryColor)
-            : const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(width: 16),
-                  IndiaFlag(),
-                  SizedBox(width: 6),
-                  Text(
-                    '+91',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: AppConstants.blackColor,
-                    ),
-                  ),
-                  SizedBox(width: 10),
-                ],
-              ),
+  Widget _modeToggle() {
+    final email = _useEmail;
+    return Container(
+      height: 52,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE4E8E4)),
+      ),
+      child: Row(
+        children: [
+          Expanded(child: _modeTab('Mobile', !email, () => _setMode(false))),
+          Expanded(child: _modeTab('Email', email, () => _setMode(true))),
+        ],
       ),
     );
   }
 
-  Widget _passwordField() {
-    final l10n = AppLocalizations.of(context);
-    return TextField(
-      controller: _passwordController,
-      obscureText: _obscure,
-      onChanged: (_) => setState(() => _notFound = false),
-      decoration: authFieldDecoration(
-        hint: l10n.authPasswordHint,
-        prefix: const Icon(
-          Iconsax.lock_1_copy,
-          color: AppConstants.textSecondaryColor,
-        ),
-        suffix: Pressable(
-          child: IconButton(
-            icon: Icon(
-              _obscure ? Iconsax.eye_slash_copy : Iconsax.eye_copy,
-              size: 20,
-              color: AppConstants.textSecondaryColor,
+  Widget _modeTab(String label, bool active, VoidCallback onTap) {
+    return Pressable(
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          decoration: BoxDecoration(
+            color: active ? AppConstants.primaryColor : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: GoogleFonts.poppins(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: active ? Colors.white : AppConstants.textSecondaryColor,
             ),
-            onPressed: () => setState(() => _obscure = !_obscure),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _idField() {
+    return SizedBox(
+      height: 52,
+      child: TextField(
+        controller: _idController,
+        onChanged: (_) => setState(() {
+          _notFound = false;
+          _codeSent = false;
+        }),
+        keyboardType: _isEmail
+            ? TextInputType.emailAddress
+            : TextInputType.phone,
+        textInputAction: TextInputAction.next,
+        style: const TextStyle(fontSize: 14),
+        decoration: authFieldDecoration(
+          hint: _isEmail ? 'Enter your email' : 'Enter your phone number',
+          prefix: _isEmail
+              ? const Icon(
+                  Iconsax.sms_copy,
+                  color: AppConstants.textSecondaryColor,
+                  size: 20,
+                )
+              : const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(width: 12),
+                    IndiaFlag(),
+                    SizedBox(width: 5),
+                    Text(
+                      '+91',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: AppConstants.textPrimaryColor,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    SizedBox(width: 4),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _secondField() {
+    if (!_isEmail && _codeSent) {
+      return SizedBox(
+        height: 52,
+        child: TextField(
+          controller: _codeController,
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.done,
+          style: const TextStyle(fontSize: 14),
+          decoration: authFieldDecoration(
+            hint: 'Enter SMS code',
+            prefix: const Icon(
+              Iconsax.sms_copy,
+              color: AppConstants.textSecondaryColor,
+              size: 20,
+            ),
+          ),
+        ),
+      );
+    }
+    return SizedBox(
+      height: 52,
+      child: TextField(
+        controller: _passwordController,
+        obscureText: _obscure,
+        onChanged: (_) => setState(() => _notFound = false),
+        style: const TextStyle(fontSize: 14),
+        decoration: authFieldDecoration(
+          hint: _isEmail ? 'Enter your password' : 'Password (optional for OTP)',
+          prefix: const Icon(
+            Iconsax.lock_1_copy,
+            color: AppConstants.textSecondaryColor,
+            size: 20,
+          ),
+          suffix: Pressable(
+            child: IconButton(
+              icon: Icon(
+                _obscure ? Iconsax.eye_slash_copy : Iconsax.eye_copy,
+                size: 20,
+                color: AppConstants.textSecondaryColor,
+              ),
+              onPressed: () => setState(() => _obscure = !_obscure),
+            ),
           ),
         ),
       ),
@@ -329,8 +442,10 @@ class _LoginScreenState extends State<LoginScreen> {
       padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
       decoration: BoxDecoration(
         color: AppConstants.primaryColor.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppConstants.primaryColor.withValues(alpha: 0.35)),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppConstants.primaryColor.withValues(alpha: 0.35),
+        ),
       ),
       child: Row(
         children: [
@@ -340,7 +455,7 @@ class _LoginScreenState extends State<LoginScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w500,
-                color: AppConstants.blackColor,
+                color: AppConstants.textPrimaryColor,
               ),
             ),
           ),
@@ -359,17 +474,62 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _continueButton(bool loading) {
-    final l10n = AppLocalizations.of(context);
-
+  Widget _appleButton() {
     return SizedBox(
-      height: AppControl.lg,
+      height: 50,
+      child: Pressable(
+        child: OutlinedButton(
+          onPressed: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Continue with Apple is coming soon.',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            );
+          },
+          style: OutlinedButton.styleFrom(
+            backgroundColor: Colors.white,
+            side: const BorderSide(color: Color(0xFFE4E8E4)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          child: const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.apple, size: 22, color: AppConstants.textPrimaryColor),
+              SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'Continue with Apple',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppConstants.textPrimaryColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _continueButton(bool loading) {
+    return SizedBox(
+      height: 52,
       child: Pressable(
         child: ElevatedButton(
           onPressed: loading ? null : _submit,
           style: ElevatedButton.styleFrom(
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
           ),
           child: loading
@@ -381,14 +541,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     color: Colors.white,
                   ),
                 )
-              : Text(
-                  l10n.authContinue,
+              : const Text(
+                  'Sign In',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                 ),
         ),
       ),

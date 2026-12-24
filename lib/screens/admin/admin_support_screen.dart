@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:infinity/l10n/app_localizations.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/safe_state.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/gradient_app_bar.dart';
@@ -34,7 +34,7 @@ class _AdminSupportScreenState extends State<AdminSupportScreen> {
   void initState() {
     super.initState();
     _load();
-    _watch = SupabaseService.client
+    _watch = FirebaseService.client
         .from('support_messages')
         .stream(primaryKey: ['id'])
         .listen((_) {
@@ -59,7 +59,7 @@ class _AdminSupportScreenState extends State<AdminSupportScreen> {
       _loadFailed = false;
     });
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('support_messages')
           .select('thread_id, sender_id, body, created_at, read_at')
           .order('created_at', ascending: false)
@@ -81,7 +81,7 @@ class _AdminSupportScreenState extends State<AdminSupportScreen> {
       var names = <String, String>{};
       try {
         if (threads.isNotEmpty) {
-          final people = await SupabaseService.client
+          final people = await FirebaseService.client
               .from('profiles')
               .select('id, full_name, email, role')
               .inFilter('id', [for (final t in threads) t.thread]);

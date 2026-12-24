@@ -5,7 +5,7 @@ import 'package:infinity/l10n/app_localizations.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 import '../../providers/auth_provider.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/format.dart';
 import '../../utils/safe_state.dart';
@@ -50,7 +50,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
       _loadFailed = false;
     });
     try {
-      final client = SupabaseService.client;
+      final client = FirebaseService.client;
       final rows = await client
           .from('delivery_earnings')
           .select()

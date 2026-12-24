@@ -3,7 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:infinity/l10n/app_localizations.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 import '../utils/constants.dart';
 import '../widgets/gradient_app_bar.dart';
 import '../widgets/role_common.dart';
@@ -37,12 +37,12 @@ class _OrderSupportScreenState extends State<OrderSupportScreen> {
       _loadFailed = false;
     });
     try {
-      final issues = await SupabaseService.client
+      final issues = await FirebaseService.client
           .from('order_issues')
           .select()
           .eq('order_id', widget.orderId)
           .order('created_at', ascending: false);
-      final returns = await SupabaseService.client
+      final returns = await FirebaseService.client
           .from('return_requests')
           .select()
           .eq('order_id', widget.orderId)
@@ -126,19 +126,19 @@ class _OrderSupportScreenState extends State<OrderSupportScreen> {
     );
     if (confirmed != true) return;
 
-    final uid = SupabaseService.client.auth.currentUser?.id;
+    final uid = FirebaseService.client.auth.currentUser?.id;
     if (uid == null) return;
 
     try {
       if (isReturn) {
-        await SupabaseService.client.from('return_requests').insert({
+        await FirebaseService.client.from('return_requests').insert({
           'order_id': widget.orderId,
           'user_id': uid,
           'reason': reasonController.text.trim(),
           'description': descController.text.trim(),
         });
       } else {
-        await SupabaseService.client.from('order_issues').insert({
+        await FirebaseService.client.from('order_issues').insert({
           'order_id': widget.orderId,
           'user_id': uid,
           'reason': reasonController.text.trim(),

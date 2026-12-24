@@ -6,7 +6,7 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/format.dart';
 import '../../utils/safe_state.dart';
 import '../../utils/tokens.dart';
@@ -38,7 +38,7 @@ class _SellerReturnsScreenState extends State<SellerReturnsScreen> {
       _loadFailed = false;
     });
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('return_requests')
           .select(
             'id, order_id, reason, description, status, refund_amount, '

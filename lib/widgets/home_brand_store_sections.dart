@@ -15,9 +15,8 @@ import 'package:provider/provider.dart';
 import '../providers/product_provider.dart';
 import '../screens/product_list_screen.dart';
 import '../screens/store_screen.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 import '../utils/constants.dart';
-import 'category_tile.dart';
 
 class _SectionTitle extends StatelessWidget {
   final String title;
@@ -45,7 +44,10 @@ class _SectionTitle extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             subtitle,
-            style: GoogleFonts.poppins(fontSize: 12.5, color: Colors.pink),
+            style: GoogleFonts.poppins(
+              fontSize: 12.5,
+              color: AppConstants.textSecondaryColor,
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -110,7 +112,7 @@ class _HomeBrandsSectionState extends State<HomeBrandsSection> {
 
   Future<void> _loadBrandLogos() async {
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('brands')
           .select('name, logo_url')
           .eq('is_active', true);
@@ -133,6 +135,24 @@ class _HomeBrandsSectionState extends State<HomeBrandsSection> {
     }
   }
 
+  Widget _brandLine(double width) => Container(
+    width: width,
+    height: 2,
+    decoration: BoxDecoration(
+      color: const Color(0xFF9FD98A),
+      borderRadius: BorderRadius.circular(2),
+    ),
+  );
+
+  Widget _brandLines() => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _brandLine(12),
+      const SizedBox(height: 5),
+      _brandLine(18),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -140,49 +160,61 @@ class _HomeBrandsSectionState extends State<HomeBrandsSection> {
     if (brands.isEmpty) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 22),
+      padding: const EdgeInsets.only(bottom: 40),
       child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               children: [
-                Text(
-                  l10n.homeBrandsTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: AppConstants.textPrimaryColor,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _brandLines(),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        l10n.homeBrandsTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w700,
+                          color: AppConstants.textPrimaryColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    _brandLines(),
+                  ],
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 Text(
                   l10n.homeBrandsSubtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: AppConstants.textSecondaryColor,
+                    fontSize: 13,
+                    color: const Color(0xFF555B63),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 36),
+          const SizedBox(height: 16),
           SizedBox(
-            height: 58,
+            height: 62,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               itemCount: brands.length,
               itemBuilder: (context, i) {
                 final brand = brands[i];
+                final logo = brand.imageUrl;
                 return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Semantics(
                     button: true,
                     label: brand.name,
@@ -196,14 +228,37 @@ class _HomeBrandsSectionState extends State<HomeBrandsSection> {
                           ),
                         ),
                       ),
-                      child: SizedBox(
-                        width: 58,
-                        height: 58,
-                        child: CategoryArt(
-                          imageUrl: brand.imageUrl,
-                          icon: Iconsax.award_copy,
-                          tint: categoryTints[i % categoryTints.length],
+                      child: Container(
+                        width: 62,
+                        height: 62,
+                        padding: const EdgeInsets.all(9),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFFEFEFEF)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.07),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
                         ),
+                        child: logo == null || logo.isEmpty
+                            ? Icon(
+                                Iconsax.award_copy,
+                                color: AppConstants.primaryColor,
+                                size: 24,
+                              )
+                            : AppNetworkImage(
+                                logo,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => Icon(
+                                  Iconsax.award_copy,
+                                  color: AppConstants.primaryColor,
+                                  size: 24,
+                                ),
+                              ),
                       ),
                     ),
                   ),
@@ -235,7 +290,7 @@ class _HomeStoresSectionState extends State<HomeStoresSection> {
 
   Future<void> _load() async {
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('stores')
           .select(
             'id, owner_id, name, description, logo_url, banner_url, address, '

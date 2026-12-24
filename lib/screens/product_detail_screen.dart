@@ -14,7 +14,7 @@ import '../providers/cart_provider.dart';
 import '../providers/product_provider.dart';
 import '../providers/wishlist_provider.dart';
 import '../services/analytics.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 import '../utils/constants.dart';
 import '../utils/description_sections.dart';
 import '../utils/tokens.dart';
@@ -74,7 +74,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
     if (product == null || product.sellerId.isEmpty) return;
     try {
-      final row = await SupabaseService.client
+      final row = await FirebaseService.client
           .from('stores')
           .select('is_approved, rating')
           .eq('owner_id', product.sellerId)
@@ -90,10 +90,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Future<void> _loadPriceAlertState() async {
-    final uid = SupabaseService.client.auth.currentUser?.id;
+    final uid = FirebaseService.client.auth.currentUser?.id;
     if (uid == null) return;
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('price_alerts')
           .select('id')
           .eq('user_id', uid)
@@ -109,7 +109,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Future<void> _togglePriceAlert() async {
     final l10n = AppLocalizations.of(context);
-    final uid = SupabaseService.client.auth.currentUser?.id;
+    final uid = FirebaseService.client.auth.currentUser?.id;
     if (uid == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -125,13 +125,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     safeSetState(() => _isTogglingPriceAlert = true);
     try {
       if (_isSubscribedToPriceDrop) {
-        await SupabaseService.client
+        await FirebaseService.client
             .from('price_alerts')
             .delete()
             .eq('user_id', uid)
             .eq('product_id', widget.productId);
       } else {
-        await SupabaseService.client.from('price_alerts').insert({
+        await FirebaseService.client.from('price_alerts').insert({
           'user_id': uid,
           'product_id': widget.productId,
         });
@@ -170,10 +170,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Future<void> _loadStockAlertState() async {
-    final uid = SupabaseService.client.auth.currentUser?.id;
+    final uid = FirebaseService.client.auth.currentUser?.id;
     if (uid == null) return;
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('stock_alerts')
           .select('id')
           .eq('user_id', uid)
@@ -188,18 +188,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Future<void> _toggleStockAlert() async {
-    final uid = SupabaseService.client.auth.currentUser?.id;
+    final uid = FirebaseService.client.auth.currentUser?.id;
     if (uid == null) return;
     safeSetState(() => _isTogglingStockAlert = true);
     try {
       if (_isSubscribedToStock) {
-        await SupabaseService.client
+        await FirebaseService.client
             .from('stock_alerts')
             .delete()
             .eq('user_id', uid)
             .eq('product_id', widget.productId);
       } else {
-        await SupabaseService.client.from('stock_alerts').insert({
+        await FirebaseService.client.from('stock_alerts').insert({
           'user_id': uid,
           'product_id': widget.productId,
         });
@@ -228,7 +228,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Future<void> _loadVariants() async {
     if (mounted) safeSetState(() => _variantsFailed = false);
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('product_variants')
           .select()
           .eq('product_id', widget.productId)
@@ -258,11 +258,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Future<void> _loadReviews() async {
     if (mounted) safeSetState(() => _reviewsFailed = false);
     try {
-      final rows = await SupabaseService.client
-          .from('reviews')
-          .select()
-          .eq('product_id', widget.productId)
-          .order('created_at', ascending: false);
+      final rows =
+          (await FirebaseService.client
+                  .from('reviews')
+                  .select()
+                  .eq('product_id', widget.productId)
+                  .order('created_at', ascending: false))
+              as List<Map<String, dynamic>>;
       safeSetState(() => _reviews = rows.map(Review.fromSupabaseRow).toList());
     } catch (_) {
       safeSetState(() => _reviewsFailed = true);
@@ -1042,7 +1044,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     if (ok != true || !mounted) return;
     final products = context.read<ProductProvider>();
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('products')
           .update({'is_active': false})
           .eq('id', product.id);
@@ -1262,7 +1264,7 @@ class _BuyButton extends StatelessWidget {
           height: AppControl.lg,
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [AppConstants.primaryColor, Color(0xFFFF8A2B)],
+              colors: [AppConstants.primaryColor, Color(0xFF0B8A14)],
             ),
             borderRadius: BorderRadius.circular(AppRadius.button),
             boxShadow: [

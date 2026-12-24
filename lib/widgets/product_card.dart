@@ -20,7 +20,7 @@ import 'variant_sheet.dart';
 class ProductCardMetrics {
   ProductCardMetrics._();
 
-  static const double cardRadius = 10;
+  static const double cardRadius = 14;
 
   static const double controlRadius = 10;
   static const double actionButtonHeight = 48.0;
@@ -102,9 +102,9 @@ class _ProductCardState extends State<ProductCard> {
   VoidCallback? get onFavoriteTap => widget.onFavoriteTap;
   bool get showFavorite => widget.showFavorite;
 
-  static const Color _orange = Color(0xFFFF5A00);
-  static const Color _orangeDark = Color(0xFFE64E00);
-  static const Color _peachOptionBg = Color(0xFFFFF0E8);
+  static const Color _orange = Color(0xFF0E9F18);
+  static const Color _orangeDark = Color(0xFF0A7F12);
+  static const Color _peachOptionBg = Color(0xFFEAF7EA);
   static const Color _vegGreen = Color(0xFF237A35);
   static const Color _nonVegRed = Color(0xFFD32F2F);
   static const Color _discountBlue = Color(0xFF2F6FC9);
@@ -112,15 +112,15 @@ class _ProductCardState extends State<ProductCard> {
   static const Color _inkSecondary = Color(0xFF68717E);
   static const Color _mrpMuted = Color(0xFF747C88);
   static const Color _line = Color(0xFFE3E6EB);
-  static const Color _footerBg = Color(0xFFF8F9FB);
+  static const Color _footerBg = Color(0xFFF7F8F7);
   static const Color _starYellow = Color(0xFFFFC93D);
   static const Color _clockSlate = Color(0xFF8B94A2);
   static const Color _unitPriceInk = Color(0xFF535B68);
-  static const Color _tagBg = Color(0xFFFFFAEE);
-  static const Color _tagBorder = Color(0xFFF0E4C4);
-  static const Color _tagInk = Color(0xFF2D2B25);
-  static const Color _canvasTop = Color(0xFFFAFBFC);
-  static const Color _canvasBottom = Color(0xFFEFF1F4);
+  static const Color _tagBg = Color(0xFFF2F8EB);
+  static const Color _tagBorder = Color(0xFFDDEACB);
+  static const Color _tagInk = Color(0xFF243024);
+  static const Color _canvasTop = Color(0xFFFCFDFC);
+  static const Color _canvasBottom = Color(0xFFF0F3EF);
 
   @override
   void initState() {
@@ -342,7 +342,7 @@ class _ProductCardState extends State<ProductCard> {
           ),
           Positioned(
             top: controlTop,
-            right: compact ? 2 : -5,
+            right: compact ? -3 : -5,
             child: _buildActionControl(
               btnWidth: btnWidth,
               btnHeight: btnHeight,
@@ -525,7 +525,7 @@ class _ProductCardState extends State<ProductCard> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: const Color(0xFFE64E00),
+                      color: _orangeDark,
                       fontSize: compact ? 15 : 17,
                       fontWeight: FontWeight.w600,
                       height: 1,
@@ -537,7 +537,7 @@ class _ProductCardState extends State<ProductCard> {
             Container(
               width: 1,
               height: compact ? 16 : (dense ? 20 : 24),
-              color: const Color(0x33FF5A00),
+              color: const Color(0x330E9F18),
             ),
             Expanded(
               child: Center(
@@ -548,7 +548,7 @@ class _ProductCardState extends State<ProductCard> {
                   style: GoogleFonts.poppins(
                     fontSize: compact ? 12 : (dense ? 13 : 15),
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFFE64E00),
+                    color: _orangeDark,
                     height: 1,
                   ),
                 ),
@@ -557,7 +557,7 @@ class _ProductCardState extends State<ProductCard> {
             Container(
               width: 1,
               height: compact ? 16 : (dense ? 20 : 24),
-              color: const Color(0x33FF5A00),
+              color: const Color(0x330E9F18),
             ),
             Expanded(
               child: InkWell(
@@ -580,7 +580,7 @@ class _ProductCardState extends State<ProductCard> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: const Color(0xFFE64E00),
+                      color: _orangeDark,
                       fontSize: compact ? 15 : 17,
                       fontWeight: FontWeight.w600,
                       height: 1,
@@ -787,30 +787,59 @@ class _ProductCardState extends State<ProductCard> {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Flexible(
-                child: Text(
-                  '₹${_rupees(price)}',
+                child: RichText(
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: dense ? 15.5 : 19,
-                    fontWeight: FontWeight.w700,
-                    color: _inkPrimary,
-                    letterSpacing: -0.3,
+                  text: TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '₹',
+                        style: GoogleFonts.poppins(
+                          fontSize: (dense ? 15.5 : 19) * 0.72,
+                          fontWeight: FontWeight.w500,
+                          color: _inkPrimary.withValues(alpha: 0.72),
+                        ),
+                      ),
+                      TextSpan(
+                        text: _rupees(price),
+                        style: GoogleFonts.poppins(
+                          fontSize: dense ? 15.5 : 19,
+                          fontWeight: FontWeight.w700,
+                          color: _inkPrimary,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
               if (hasDiscount) ...[
                 const SizedBox(width: 6),
                 Flexible(
-                  child: Text(
-                    '₹${_rupees(mrp)}',
+                  child: RichText(
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                      fontSize: dense ? 11 : 13,
-                      color: _mrpMuted,
-                      decoration: TextDecoration.lineThrough,
-                      fontWeight: FontWeight.w400,
+                    text: TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '₹',
+                          style: GoogleFonts.poppins(
+                            fontSize: (dense ? 11 : 13) * 0.72,
+                            color: _mrpMuted.withValues(alpha: 0.72),
+                            decoration: TextDecoration.lineThrough,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                        TextSpan(
+                          text: _rupees(mrp),
+                          style: GoogleFonts.poppins(
+                            fontSize: dense ? 11 : 13,
+                            color: _mrpMuted,
+                            decoration: TextDecoration.lineThrough,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -879,16 +908,18 @@ class _ProductCardState extends State<ProductCard> {
                     ),
                   ),
                 const SizedBox(width: 5),
-                Text(
-                  product.rating.toStringAsFixed(1),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: dense ? 11 : 13,
-                    fontWeight: widget.richMeta
-                        ? FontWeight.w600
-                        : FontWeight.w500,
-                    color: _inkSecondary,
+                Flexible(
+                  child: Text(
+                    product.rating.toStringAsFixed(1),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: dense ? 11 : 13,
+                      fontWeight: widget.richMeta
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                      color: _inkSecondary,
+                    ),
                   ),
                 ),
               ],

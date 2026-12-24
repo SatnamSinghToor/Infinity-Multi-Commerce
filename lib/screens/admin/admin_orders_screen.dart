@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/safe_state.dart';
 import '../../widgets/gradient_app_bar.dart';
@@ -45,7 +45,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
       _loadFailed = false;
     });
     try {
-      var query = SupabaseService.client
+      var query = FirebaseService.client
           .from('orders')
           .select('id, status, total_amount, payment_method, created_at');
       if (_selectedStatus != 'All') {
@@ -63,7 +63,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
 
   Future<void> _updateStatus(String id, String newStatus) async {
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('orders')
           .update({'status': newStatus})
           .eq('id', id);

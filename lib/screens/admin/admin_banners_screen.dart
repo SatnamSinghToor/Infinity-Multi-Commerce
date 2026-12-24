@@ -9,9 +9,8 @@ import '../../widgets/app_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:supabase/supabase.dart' show FileOptions;
 
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/gradient_app_bar.dart';
@@ -46,11 +45,11 @@ class _AdminBannersScreenState extends State<AdminBannersScreen> {
       _loadFailed = false;
     });
     try {
-      final banners = await SupabaseService.client
+      final banners = await FirebaseService.client
           .from('banners')
           .select()
           .order('sort_order');
-      final cats = await SupabaseService.client
+      final cats = await FirebaseService.client
           .from('categories')
           .select('id, name, parent_id, sort_order')
           .eq('is_active', true)
@@ -189,18 +188,18 @@ class _AdminBannersScreenState extends State<AdminBannersScreen> {
     if (ok != true) return;
 
     try {
-      final userId = SupabaseService.client.auth.currentUser?.id;
+      final userId = FirebaseService.client.auth.currentUser?.id;
       if (userId == null) throw Exception('Not signed in');
       final path =
           '$userId/banners/${DateTime.now().millisecondsSinceEpoch}.jpg';
-      await SupabaseService.client.storage
+      await FirebaseService.client.storage
           .from('product-images')
           .uploadBinary(
             path,
             Uint8List.fromList(bytes),
             fileOptions: const FileOptions(contentType: 'image/jpeg'),
           );
-      final url = SupabaseService.client.storage
+      final url = FirebaseService.client.storage
           .from('product-images')
           .getPublicUrl(path);
       var top = 0;
@@ -208,7 +207,7 @@ class _AdminBannersScreenState extends State<AdminBannersScreen> {
         final o = (r['sort_order'] as num?)?.toInt() ?? 0;
         if (o > top) top = o;
       }
-      await SupabaseService.client.from('banners').insert({
+      await FirebaseService.client.from('banners').insert({
         'image_url': url,
         'link_type': link == null ? null : 'category',
         'link_id': link,
@@ -224,7 +223,7 @@ class _AdminBannersScreenState extends State<AdminBannersScreen> {
 
   Future<void> _setActive(Map<String, dynamic> row, bool v) async {
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('banners')
           .update({'is_active': v})
           .eq('id', row['id'] as String);
@@ -243,11 +242,11 @@ class _AdminBannersScreenState extends State<AdminBannersScreen> {
     var ob = (b['sort_order'] as num?)?.toInt() ?? j;
     if (oa == ob) ob = delta > 0 ? oa + 1 : oa - 1;
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('banners')
           .update({'sort_order': ob})
           .eq('id', a['id'] as String);
-      await SupabaseService.client
+      await FirebaseService.client
           .from('banners')
           .update({'sort_order': oa})
           .eq('id', b['id'] as String);
@@ -292,7 +291,7 @@ class _AdminBannersScreenState extends State<AdminBannersScreen> {
     );
     if (ok != true) return;
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('banners')
           .delete()
           .eq('id', row['id'] as String);

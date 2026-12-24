@@ -31,15 +31,15 @@ class AppRadius {
 
   static const double sm = 8;
   static const double md = 10;
-  static const double lg = 10;
-  static const double xl = 20;
-  static const double button = 10;
+  static const double lg = 14;
+  static const double xl = 22;
+  static const double button = 12;
 
   static const double pill = 999;
 
-  static const BorderRadius card = BorderRadius.all(Radius.circular(10));
-  static const BorderRadius field = BorderRadius.all(Radius.circular(10));
-  static const BorderRadius action = BorderRadius.all(Radius.circular(10));
+  static const BorderRadius card = BorderRadius.all(Radius.circular(14));
+  static const BorderRadius field = BorderRadius.all(Radius.circular(12));
+  static const BorderRadius action = BorderRadius.all(Radius.circular(12));
   static const BorderRadius sheet = BorderRadius.vertical(
     top: Radius.circular(xl),
   );
@@ -156,18 +156,18 @@ class AppTokens extends ThemeExtension<AppTokens> {
   });
 
   static const AppTokens light = AppTokens(
-    surface: Color(0xFFF7F7F7),
-    surfaceAlt: Color(0xFFF2F2F2),
+    surface: Color(0xFFF5F7FB),
+    surfaceAlt: Color(0xFFEEF1F5),
     card: Color(0xFFFFFFFF),
     field: Color(0xFFFFFFFF),
 
-    textPrimary: Color(0xFF20252E),
-    textSecondary: Color(0xFF6E6E6E),
-    border: Color(0xFFEBEBEB),
-    primary: Color(0xFFFF7A1A),
-    accent: Color(0xFF879BA5),
-    danger: Color(0xFFE53935),
-    success: Color(0xFF43A047),
+    textPrimary: Color(0xFF171C17),
+    textSecondary: Color(0xFF6E7671),
+    border: Color(0xFFE4E8E4),
+    primary: Color(0xFF0E9F18),
+    accent: Color(0xFFD9DE53),
+    danger: Color(0xFFE0393E),
+    success: Color(0xFF0E9F18),
   );
 
   static const AppTokens dark = AppTokens(
@@ -178,8 +178,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
     textPrimary: Color(0xFFF4EFE8),
     textSecondary: Color(0xFFA79C90),
     border: Color(0xFF332C28),
-    primary: Color(0xFFFFA06B),
-    accent: Color(0xFFB2C0C7),
+    primary: Color(0xFF35C03F),
+    accent: Color(0xFFE7E87F),
     danger: Color(0xFFEF5350),
     success: Color(0xFF66BB6A),
   );

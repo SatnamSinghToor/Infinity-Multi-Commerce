@@ -2,7 +2,7 @@
 
 import 'dart:async';
 
-import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_core/firebase_core.dart' hide FirebaseService;
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,7 +13,7 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../screens/notifications_screen.dart';
-import 'supabase_service.dart';
+import 'firebase_service.dart';
 
 class PushService {
   static GlobalKey<NavigatorState>? navigatorKey;
@@ -76,7 +76,7 @@ class PushService {
       if (initial != null) _openInbox();
 
       await _authSub?.cancel();
-      _authSub = SupabaseService.client.auth.onAuthStateChange.listen(
+      _authSub = FirebaseService.client.auth.onAuthStateChange.listen(
         (_) => _registerToken(),
       );
     } catch (e) {
@@ -347,7 +347,7 @@ class PushService {
       await prefs.remove(_signedInKey);
       final token = _token;
       if (token == null || token.isEmpty) return;
-      await SupabaseService.client.rpc(
+      await FirebaseService.client.rpc(
         'release_device_token',
         params: {'p_token': token},
       );
@@ -357,7 +357,7 @@ class PushService {
   }
 
   static Future<void> _registerToken() async {
-    final user = SupabaseService.client.auth.currentUser;
+    final user = FirebaseService.client.auth.currentUser;
     try {
       final prefs = await SharedPreferences.getInstance();
       if (user == null) {
@@ -372,7 +372,7 @@ class PushService {
     if (token == null || token.isEmpty) return;
     try {
       if (user != null) {
-        await SupabaseService.client.rpc(
+        await FirebaseService.client.rpc(
           'claim_device_token',
           params: {'p_token': token, 'p_platform': defaultTargetPlatform.name},
         );

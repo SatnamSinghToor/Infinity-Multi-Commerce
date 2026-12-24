@@ -24,7 +24,9 @@ class _GoogleAuthButtonState extends State<GoogleAuthButton> {
     if (_busy) return;
     setState(() => _busy = true);
     final auth = context.read<AuthProvider>();
-    final ok = await auth.signInWithGoogle();
+    final ok = GoogleAuthService.isConfigured
+        ? await auth.signInWithGoogle()
+        : false;
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) {
@@ -36,7 +38,9 @@ class _GoogleAuthButtonState extends State<GoogleAuthButton> {
       return;
     }
 
-    final err = auth.error;
+    final err = GoogleAuthService.isConfigured
+        ? auth.error
+        : 'Google Sign-In is not configured on this build.';
     if (err != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -48,7 +52,6 @@ class _GoogleAuthButtonState extends State<GoogleAuthButton> {
 
   @override
   Widget build(BuildContext context) {
-    if (!GoogleAuthService.isConfigured) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final t = context.tokens;
     final loading = _busy || context.watch<AuthProvider>().isLoading;
@@ -56,7 +59,7 @@ class _GoogleAuthButtonState extends State<GoogleAuthButton> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.md),
         Row(
           children: [
             Expanded(child: Divider(color: t.border)),
@@ -70,16 +73,17 @@ class _GoogleAuthButtonState extends State<GoogleAuthButton> {
             Expanded(child: Divider(color: t.border)),
           ],
         ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.md),
         SizedBox(
-          height: AppControl.lg,
+          height: 50,
           child: Pressable(
             child: OutlinedButton(
               onPressed: loading ? null : _tap,
               style: OutlinedButton.styleFrom(
                 side: BorderSide(color: t.border),
+                backgroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
               child: loading

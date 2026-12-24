@@ -7,7 +7,7 @@ import 'package:latlong2/latlong.dart' as ll;
 
 import '../../services/device_location_service.dart';
 import '../../services/route_service.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../widgets/gradient_app_bar.dart';
 import 'delivery_navigate_screen.dart';
@@ -48,9 +48,9 @@ class _DeliveryRoutePlanScreenState extends State<DeliveryRoutePlanScreen> {
     try {
       final position = await DeviceLocationService.current();
       final rider = ll.LatLng(position.latitude, position.longitude);
-      final id = SupabaseService.client.auth.currentUser?.id;
+      final id = FirebaseService.client.auth.currentUser?.id;
       if (id == null) throw Exception('Sign in required');
-      final orders = await SupabaseService.client
+      final orders = await FirebaseService.client
           .from('orders')
           .select(
             'id, status, seller_id, delivery_address, delivery_latitude, delivery_longitude',
@@ -65,7 +65,7 @@ class _DeliveryRoutePlanScreenState extends State<DeliveryRoutePlanScreen> {
       final stores = sellerIds.isEmpty
           ? <Map<String, dynamic>>[]
           : List<Map<String, dynamic>>.from(
-              await SupabaseService.client
+              await FirebaseService.client
                   .from('stores')
                   .select('owner_id, name, lat, lng, address')
                   .inFilter('owner_id', sellerIds.toList()),
@@ -136,7 +136,7 @@ class _DeliveryRoutePlanScreenState extends State<DeliveryRoutePlanScreen> {
           });
         }
         for (final tracking in active) {
-          await SupabaseService.client
+          await FirebaseService.client
               .from('delivery_tracking')
               .upsert(tracking, onConflict: 'order_id');
         }

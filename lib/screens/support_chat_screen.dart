@@ -8,7 +8,7 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 import '../utils/safe_state.dart';
 import '../utils/tokens.dart';
 import '../widgets/pressable.dart';
@@ -58,7 +58,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
       _loadFailed = false;
     });
     await _watch?.cancel();
-    _watch = SupabaseService.client
+    _watch = FirebaseService.client
         .from('support_messages')
         .stream(primaryKey: ['id'])
         .eq('thread_id', _thread)
@@ -88,7 +88,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     );
     if (!unread) return;
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('support_messages')
           .update({'read_at': DateTime.now().toUtc().toIso8601String()})
           .eq('thread_id', _thread)
@@ -117,7 +117,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     if (text.isEmpty || _sending) return;
     safeSetState(() => _sending = true);
     try {
-      await SupabaseService.client.from('support_messages').insert({
+      await FirebaseService.client.from('support_messages').insert({
         'thread_id': _thread,
         'sender_id': _me,
         'body': text,

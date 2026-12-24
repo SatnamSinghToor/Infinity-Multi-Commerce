@@ -26,12 +26,66 @@ class OrdersScreen extends StatefulWidget {
 
 class _OrdersScreenState extends State<OrdersScreen> {
   final Set<String> _seenIds = {};
+  int _tab = 0;
+
+  static bool _completed(Order o) {
+    final s = o.status.toLowerCase();
+    return s == 'delivered' || s == 'cancelled';
+  }
+
+  Widget _segment() {
+    Widget tab(String label, int index) {
+      final active = _tab == index;
+      return Expanded(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _tab = index),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: active ? AppConstants.primaryColor : const Color(0xFFE9EDF2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: active ? Colors.white : AppConstants.textSecondaryColor,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          tab('Ongoing', 0),
+          const SizedBox(width: 6),
+          tab('Completed', 1),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final orderProvider = context.watch<OrderProvider>();
-    final orders = orderProvider.orders;
+    final allOrders = orderProvider.orders;
+    final orders = allOrders
+        .where((o) => _tab == 0 ? !_completed(o) : _completed(o))
+        .toList();
 
     if (orderProvider.loadFailed && orders.isEmpty) {
       return Scaffold(
@@ -63,60 +117,77 @@ class _OrdersScreenState extends State<OrdersScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: orderProvider.loadOrders,
-        child: orders.isEmpty
-            ? ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  SizedBox(
-                    height: MediaQuery.of(context).size.height * 0.55,
-                    child: RoleEmpty(
-                      icon: Iconsax.receipt_copy,
-                      title: l10n.ordersEmptyTitle,
-                      message: l10n.ordersEmptyBody,
-                      action: SizedBox(
-                        height: AppControl.lg,
-                        child: ElevatedButton.icon(
-                          onPressed: () =>
-                              MainShell.goTo(context, MainShell.home),
-                          icon: const Icon(Iconsax.shopping_bag_copy, size: 18),
-                          label: const Text(
-                            'Start shopping',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+        child: Column(
+          children: [
+            _segment(),
+            Expanded(
+              child: orders.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        SizedBox(
+                          height: MediaQuery.of(context).size.height * 0.45,
+                          child: RoleEmpty(
+                            icon: Iconsax.receipt_copy,
+                            title: _tab == 0
+                                ? l10n.ordersEmptyTitle
+                                : 'No completed orders yet',
+                            message: _tab == 0
+                                ? l10n.ordersEmptyBody
+                                : 'Your delivered and cancelled orders will appear here.',
+                            action: _tab == 0
+                                ? SizedBox(
+                                    height: AppControl.lg,
+                                    child: ElevatedButton.icon(
+                                      onPressed: () => MainShell.goTo(
+                                        context,
+                                        MainShell.home,
+                                      ),
+                                      icon: const Icon(
+                                        Iconsax.shopping_bag_copy,
+                                        size: 18,
+                                      ),
+                                      label: const Text(
+                                        'Start shopping',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  )
+                                : null,
                           ),
+                        ),
+                      ],
+                    )
+                  : ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        8,
+                        16,
+                        16 + MediaQuery.of(context).padding.bottom,
+                      ),
+                      itemCount: orders.length,
+                      itemBuilder: (context, index) => LiveEntrance(
+                        key: ValueKey(orders[index].id),
+                        id: orders[index].id,
+                        seen: _seenIds,
+                        child: GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => OrderDetailScreen(orderId: orders[index].id),
+                              ),
+                            );
+                          },
+                          child: _OrderCard(order: orders[index]),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              )
-            : ListView.builder(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  16,
-                  16,
-                  16 + MediaQuery.of(context).padding.bottom,
-                ),
-                itemCount: orders.length,
-                itemBuilder: (context, index) => LiveEntrance(
-                  key: ValueKey(orders[index].id),
-                  id: orders[index].id,
-                  seen: _seenIds,
-                  child: GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              OrderDetailScreen(orderId: orders[index].id),
-                        ),
-                      );
-                    },
-                    child: _OrderCard(order: orders[index]),
-                  ),
-                ),
-              ),
+            ),
+          ],
+        ),
       ),
     );
   }

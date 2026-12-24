@@ -4,7 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 
 enum DeliveryStatus { noLocation, noStore, outOfRange, ok }
 
@@ -97,7 +97,7 @@ class DeliveryEtaProvider extends ChangeNotifier {
 
   Future<void> load() async {
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('stores')
           .select(
             'owner_id, name, lat, lng, delivery_radius_km, is_open, '

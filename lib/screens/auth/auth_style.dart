@@ -21,13 +21,14 @@ InputDecoration authFieldDecoration({
   return InputDecoration(
     hintText: hint,
     prefixIcon: prefix,
+    prefixIconConstraints: const BoxConstraints(minWidth: 70, minHeight: 48),
     suffixIcon: suffix,
     filled: true,
     fillColor: Colors.white,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    enabledBorder: border(const Color(0xFFE4E4E4)),
+    enabledBorder: border(const Color(0xFFE4E8E4)),
     focusedBorder: border(AppConstants.primaryColor),
-    border: border(const Color(0xFFE4E4E4)),
+    border: border(const Color(0xFFE4E8E4)),
   );
 }
 
@@ -111,7 +112,7 @@ class PhoneCodeChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: const Color(0xFFE4E4E4)),
+        border: Border.all(color: const Color(0xFFE4E8E4)),
       ),
       child: Row(
         children: [

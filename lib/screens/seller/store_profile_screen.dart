@@ -11,9 +11,8 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart' as ll;
 
-import 'package:supabase/supabase.dart' show FileOptions;
 
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/adaptive_image.dart';
@@ -56,7 +55,7 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
 
   String? _pincodeError;
 
-  String? get _userId => SupabaseService.client.auth.currentUser?.id;
+  String? get _userId => FirebaseService.client.auth.currentUser?.id;
 
   @override
   void initState() {
@@ -83,7 +82,7 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
       _loadFailed = false;
     });
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('stores')
           .select()
           .eq('owner_id', uid)
@@ -102,7 +101,7 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
         _lat = (store['lat'] as num?)?.toDouble();
         _lng = (store['lng'] as num?)?.toDouble();
       } else {
-        final sellerRows = await SupabaseService.client
+        final sellerRows = await FirebaseService.client
             .from('sellers')
             .select('business_name, business_address')
             .eq('id', uid)
@@ -218,14 +217,14 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
     try {
       final path =
           '$uid/store_${label}_${DateTime.now().millisecondsSinceEpoch}.jpg';
-      await SupabaseService.client.storage
+      await FirebaseService.client.storage
           .from('product-images')
           .uploadBinary(
             path,
             bytes,
             fileOptions: const FileOptions(contentType: 'image/jpeg'),
           );
-      return SupabaseService.client.storage
+      return FirebaseService.client.storage
           .from('product-images')
           .getPublicUrl(path);
     } catch (_) {
@@ -293,13 +292,13 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
       };
 
       if (_storeId != null) {
-        await SupabaseService.client
+        await FirebaseService.client
             .from('stores')
             .update(data)
             .eq('id', _storeId!);
       } else {
         data['slug'] = _slugify(_nameController.text.trim());
-        final inserted = await SupabaseService.client
+        final inserted = await FirebaseService.client
             .from('stores')
             .insert(data)
             .select('id')

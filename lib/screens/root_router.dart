@@ -12,9 +12,11 @@ import '../providers/order_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../providers/wishlist_provider.dart';
 import '../services/push_service.dart';
+import '../superwall_setup.dart';
 import '../utils/constants.dart';
 import 'auth/login_screen.dart';
 import 'main_shell.dart';
+import 'location_setup_screen.dart';
 import 'onboarding_screen.dart';
 import 'seller/seller_dashboard_screen.dart';
 import 'delivery/delivery_dashboard_screen.dart';
@@ -32,11 +34,16 @@ class _RootRouterState extends State<RootRouter> {
 
   bool? _onboardingSeen;
 
+  bool? _locationSeen;
+
   @override
   void initState() {
     super.initState();
     OnboardingScreen.hasSeen().then((seen) {
       if (mounted) setState(() => _onboardingSeen = seen);
+    });
+    LocationSetupScreen.hasSeen().then((seen) {
+      if (mounted) setState(() => _locationSeen = seen);
     });
 
     PushService.onPush = () {
@@ -46,6 +53,7 @@ class _RootRouterState extends State<RootRouter> {
 
   void _onOnboardingFinished(bool createAccount) {
     setState(() => _onboardingSeen = true);
+    unawaited(recordOnboardingCompleted());
   }
 
   void _onOnboardingSkipped() {
@@ -106,6 +114,21 @@ class _RootRouterState extends State<RootRouter> {
     );
   }
 
+  Widget _locationGate(Widget child, AuthProvider auth) {
+    if (auth.address.trim().isNotEmpty || _locationSeen == true) return child;
+    if (_locationSeen == null) {
+      return const Scaffold(
+        backgroundColor: AppConstants.backgroundColor,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return LocationSetupScreen(
+      onDone: () {
+        if (mounted) setState(() => _locationSeen = true);
+      },
+    );
+  }
+
   Widget _screen(BuildContext context) {
     final auth = context.watch<AuthProvider>();
 
@@ -119,7 +142,7 @@ class _RootRouterState extends State<RootRouter> {
     if (!auth.isLoggedIn) {
       if (_syncedUserId != null) _forgetSignedOutUserData();
 
-      if (auth.isGuest) return const MainShell();
+      if (auth.isGuest) return _locationGate(const MainShell(), auth);
 
       if (_onboardingSeen == null) {
         return const Scaffold(
@@ -146,7 +169,7 @@ class _RootRouterState extends State<RootRouter> {
       case UserRole.admin:
         return const AdminDashboardScreen();
       case UserRole.customer:
-        return const MainShell();
+        return _locationGate(const MainShell(), auth);
     }
   }
 }

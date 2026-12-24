@@ -8,13 +8,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:infinity/l10n/app_localizations.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:supabase/supabase.dart' show FileOptions;
 
 import '../../providers/auth_provider.dart';
 import '../../providers/product_provider.dart';
 import '../../services/background_removal_service.dart';
 import '../../services/product_description_service.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/category_picker_sheet.dart';
@@ -117,11 +116,13 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   Future<void> _loadVariants(String productId) async {
     try {
-      final rows = await SupabaseService.client
-          .from('product_variants')
-          .select('id, name, price, mrp, stock_qty')
-          .eq('product_id', productId)
-          .order('price');
+      final rows =
+          (await FirebaseService.client
+                  .from('product_variants')
+                  .select('id, name, price, mrp, stock_qty')
+                  .eq('product_id', productId)
+                  .order('price'))
+              as List<Map<String, dynamic>>;
       safeSetState(() {
         _variantsFailed = false;
         _variants.addAll(rows.map(_VariantDraft.fromRow));
@@ -143,7 +144,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
   }
 
   Future<void> _saveVariants(String productId) async {
-    final client = SupabaseService.client;
+    final client = FirebaseService.client;
     if (_removedVariantIds.isNotEmpty) {
       await client
           .from('product_variants')
@@ -183,10 +184,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
   }
 
   Future<void> _loadMyStoreName() async {
-    final uid = SupabaseService.client.auth.currentUser?.id;
+    final uid = FirebaseService.client.auth.currentUser?.id;
     if (uid == null) return;
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('stores')
           .select('name')
           .eq('owner_id', uid)
@@ -235,7 +236,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   Future<void> _loadCategories() async {
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('categories')
           .select('id, name, parent_id')
           .eq('is_active', true)
@@ -363,7 +364,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   Future<void> _loadBrands() async {
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('brands')
           .select('id, name')
           .order('name');
@@ -462,7 +463,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
         final useCutout = _removeBackground && slot.cutout != null;
         final bytes = useCutout ? slot.cutout! : slot.original!;
         final path = '$sellerId/$stamp-$i.${useCutout ? 'png' : 'jpg'}';
-        await SupabaseService.client.storage
+        await FirebaseService.client.storage
             .from('product-images')
             .uploadBinary(
               path,
@@ -472,7 +473,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
               ),
             );
         urls.add(
-          SupabaseService.client.storage
+          FirebaseService.client.storage
               .from('product-images')
               .getPublicUrl(path),
         );
@@ -678,12 +679,12 @@ class _AddProductScreenState extends State<AddProductScreen> {
       String productId;
       if (_isEditing) {
         productId = widget.existingProduct!['id'] as String;
-        await SupabaseService.client
+        await FirebaseService.client
             .from('products')
             .update(data)
             .eq('id', productId);
       } else {
-        final created = await SupabaseService.client
+        final created = await FirebaseService.client
             .from('products')
             .insert({...data, 'seller_id': sellerId, 'is_active': true})
             .select('id')

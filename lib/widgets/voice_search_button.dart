@@ -115,10 +115,10 @@ class _WavePainter extends CustomPainter {
       final swing = 0.62 + 0.38 * math.sin(spin * (0.8 + i * 0.23) + i * 1.9);
       final height = _rest[i] * (1 - a) + (_rest[i] * 1.15 * swing + 2) * a;
 
-      const rest = Color(0xFF1B1B1B);
+      const rest = Color(0xFF0A7F12);
 
       final orange = Color.lerp(
-        const Color(0xFFA04000),
+        const Color(0xFF3F9E46),
         AppConstants.primaryColor,
         i / (_rest.length - 1),
       )!;
@@ -137,17 +137,18 @@ class _WavePainter extends CustomPainter {
     }
 
     if (a > 0) {
+      final glow = 0.35 + 0.65 * a;
       _sparkle(
         canvas,
         center + const Offset(14, -15),
         2.6,
-        a * (0.5 + 0.5 * math.sin(spin * 0.5)),
+        glow * (0.5 + 0.5 * math.sin(spin * 0.5)),
       );
       _sparkle(
         canvas,
         center + const Offset(-14, 13),
         4.4,
-        a * (0.5 + 0.5 * math.sin(spin * 0.5 + 2.4)),
+        glow * (0.5 + 0.5 * math.sin(spin * 0.5 + 2.4)),
       );
     }
   }

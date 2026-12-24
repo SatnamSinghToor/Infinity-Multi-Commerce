@@ -6,15 +6,6 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase/supabase.dart'
-    show
-        AuthChangeEvent,
-        AuthException,
-        AuthRetryableFetchException,
-        AuthState,
-        FileOptions,
-        FunctionException,
-        UserAttributes;
 
 import '../models/address.dart';
 import '../services/google_auth_service.dart';
@@ -22,7 +13,7 @@ import '../services/location_tracking_service.dart';
 import '../services/push_service.dart';
 import '../services/pwned_password_service.dart';
 import '../services/session_store.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 
 enum UserRole { customer, seller, delivery, admin }
 
@@ -97,7 +88,7 @@ class AuthProvider extends ChangeNotifier {
   StreamSubscription<AuthState>? _authSub;
 
   AuthProvider() {
-    _authSub = SupabaseService.client.auth.onAuthStateChange.listen(
+    _authSub = FirebaseService.client.auth.onAuthStateChange.listen(
       _onAuthStateChange,
       onError: (Object e) => debugPrint('auth state error: $e'),
     );
@@ -128,7 +119,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final stored = await _sessionStore.read();
       if (stored == null) return;
-      await SupabaseService.client.auth.recoverSession(stored);
+      await FirebaseService.client.auth.recoverSession(stored);
     } on AuthRetryableFetchException catch (e) {
       debugPrint('Session recovery deferred: $e');
     } on AuthException catch (e) {
@@ -140,10 +131,10 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> _restoreSession() async {
-    if (SupabaseService.client.auth.currentSession == null) {
+    if (FirebaseService.client.auth.currentSession == null) {
       await _recoverPersistedSession();
     }
-    final session = SupabaseService.client.auth.currentSession;
+    final session = FirebaseService.client.auth.currentSession;
     if (session != null) {
       await _loadProfile(session.user.id);
     }
@@ -154,9 +145,9 @@ class AuthProvider extends ChangeNotifier {
   Future<void> _loadProfile(String userId) async {
     _userId = userId;
     _isGuest = false;
-    _email = SupabaseService.client.auth.currentUser?.email ?? '';
+    _email = FirebaseService.client.auth.currentUser?.email ?? '';
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('profiles')
           .select('full_name, phone, role, is_online, avatar_url')
           .eq('id', userId)
@@ -229,7 +220,7 @@ class AuthProvider extends ChangeNotifier {
         return false;
       }
 
-      final res = await SupabaseService.client.auth.signUp(
+      final res = await FirebaseService.client.auth.signUp(
         email: email.trim(),
         password: password,
         data: {'full_name': fullName, 'phone': phone},
@@ -243,7 +234,7 @@ class AuthProvider extends ChangeNotifier {
       }
 
       if (phone.isNotEmpty) {
-        await SupabaseService.client
+        await FirebaseService.client
             .from('profiles')
             .update({'phone': phone})
             .eq('id', user.id);
@@ -251,7 +242,7 @@ class AuthProvider extends ChangeNotifier {
 
       if (referralCode.trim().isNotEmpty) {
         try {
-          await SupabaseService.client.rpc(
+          await FirebaseService.client.rpc(
             'apply_referral',
             params: {
               'p_new_user_id': user.id,
@@ -280,7 +271,7 @@ class AuthProvider extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      final res = await SupabaseService.client.auth.signInWithPassword(
+      final res = await FirebaseService.client.auth.signInWithPassword(
         email: email.trim(),
         password: password,
       );
@@ -315,7 +306,7 @@ class AuthProvider extends ChangeNotifier {
         notifyListeners();
         return false;
       }
-      final user = SupabaseService.client.auth.currentUser;
+      final user = FirebaseService.client.auth.currentUser;
       if (user == null) {
         _error = 'Login failed. Please try again.';
         _isLoading = false;
@@ -339,22 +330,47 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> signInWithPhone({
-    required String phone,
-    required String password,
-  }) async {
+  Future<bool> sendPhoneCode({required String phone}) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
     try {
-      final response = await SupabaseService.client.functions.invoke(
-        'phone-login',
-        body: {'phone': phone.trim(), 'password': password},
-      );
-      await SupabaseService.client.auth.recoverSession(
-        jsonEncode(response.data),
-      );
-      final user = SupabaseService.client.auth.currentUser;
+      final trimmed = phone.trim();
+      final digits = trimmed.replaceAll(RegExp(r'[^0-9]'), '');
+      final e164 = trimmed.startsWith('+')
+          ? trimmed
+          : (digits.length == 10
+              ? '+91$digits'
+              : (digits.length > 10 ? '+$digits' : '+91$digits'));
+      final ok = await FirebaseService.client.auth.sendPhoneCode(e164);
+      if (!ok) {
+        _error = 'Could not send the code. Please try again.';
+      }
+      _isLoading = false;
+      notifyListeners();
+      return ok;
+    } catch (e) {
+      debugPrint('sendPhoneCode failed: $e');
+      _error = 'Could not send the code. Please try again.';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> verifyPhoneCode({required String smsCode}) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final ok = await FirebaseService.client.auth.verifyPhoneCode(smsCode);
+      if (!ok) {
+        _error = 'Invalid code. Please try again.';
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
+      final user = FirebaseService.client.auth.currentUser;
       if (user == null) {
         _error = 'Login failed. Please try again.';
         _isLoading = false;
@@ -365,23 +381,14 @@ class AuthProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return true;
-    } on FunctionException catch (e) {
-      final details = e.details;
-      final code = details is Map ? details['error'] as String? : null;
-      _error = switch (code) {
-        'multiple_accounts' =>
-          'Multiple accounts use this number. Log in with email instead.',
-        'invalid_credentials' => 'Invalid phone number or password.',
-        'too_many_attempts' =>
-          'Too many attempts. Wait 15 minutes, or log in with email.',
-        _ => 'Something went wrong. Please try again.',
-      };
+    } on AuthException catch (e) {
+      _error = e.message;
       _isLoading = false;
       notifyListeners();
       return false;
     } catch (e) {
-      debugPrint('signInWithPhone failed: $e');
-      _error = 'Something went wrong. Please try again.';
+      debugPrint('verifyPhoneCode failed: $e');
+      _error = 'Invalid code. Please try again.';
       _isLoading = false;
       notifyListeners();
       return false;
@@ -390,7 +397,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<String?> sendPasswordReset(String email) async {
     try {
-      await SupabaseService.client.auth.resetPasswordForEmail(
+      await FirebaseService.client.auth.resetPasswordForEmail(
         email.trim(),
         redirectTo: 'com.infinitystore.app://reset-password',
       );
@@ -408,7 +415,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<bool> completeAuthCallback(Uri uri) async {
-    final response = await SupabaseService.client.auth.getSessionFromUrl(uri);
+    final response = await FirebaseService.client.auth.getSessionFromUrl(uri);
     return response.redirectType == 'recovery';
   }
 
@@ -418,7 +425,7 @@ class AuthProvider extends ChangeNotifier {
       if (passwordStatus != PwnedPasswordStatus.safe) {
         return _passwordSafetyMessage(passwordStatus);
       }
-      await SupabaseService.client.auth.updateUser(
+      await FirebaseService.client.auth.updateUser(
         UserAttributes(password: newPassword),
       );
       return null;
@@ -461,7 +468,7 @@ class AuthProvider extends ChangeNotifier {
 
     await LocationTrackingService.instance.dispose();
     try {
-      await SupabaseService.client.auth.signOut();
+      await FirebaseService.client.auth.signOut();
     } catch (e) {
       debugPrint('Sign-out request failed: $e');
     }
@@ -485,7 +492,7 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     if (_userId == null) return false;
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('profiles')
           .update({'full_name': fullName, 'phone': phone})
           .eq('id', _userId!);
@@ -503,7 +510,7 @@ class AuthProvider extends ChangeNotifier {
     if (_userId == null) return false;
     try {
       final path = '$_userId/avatar.jpg';
-      await SupabaseService.client.storage
+      await FirebaseService.client.storage
           .from('avatars')
           .uploadBinary(
             path,
@@ -513,11 +520,11 @@ class AuthProvider extends ChangeNotifier {
               contentType: 'image/jpeg',
             ),
           );
-      final url = SupabaseService.client.storage
+      final url = FirebaseService.client.storage
           .from('avatars')
           .getPublicUrl(path);
       final bustedUrl = '$url?t=${DateTime.now().millisecondsSinceEpoch}';
-      await SupabaseService.client
+      await FirebaseService.client
           .from('profiles')
           .update({'avatar_url': bustedUrl})
           .eq('id', _userId!);
@@ -533,7 +540,7 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> switchRole(UserRole newRole) async {
     if (_userId == null) return false;
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('profiles')
           .update({'role': newRole.name})
           .eq('id', _userId!);
@@ -553,7 +560,7 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     if (_userId == null) return false;
     try {
-      await SupabaseService.client.from('sellers').upsert({
+      await FirebaseService.client.from('sellers').upsert({
         'id': _userId,
         'business_name': businessName,
         'owner_name': ownerName,
@@ -577,7 +584,7 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     if (_userId == null) return false;
     try {
-      await SupabaseService.client.from('delivery_partners').upsert({
+      await FirebaseService.client.from('delivery_partners').upsert({
         'id': _userId,
         'full_name': fullName,
         'email': _email,
@@ -597,11 +604,11 @@ class AuthProvider extends ChangeNotifier {
     _isOnline = online;
     notifyListeners();
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('profiles')
           .update({'is_online': online})
           .eq('id', _userId!);
-      await SupabaseService.client
+      await FirebaseService.client
           .from('delivery_partners')
           .update({'is_online': online})
           .eq('id', _userId!);
@@ -678,7 +685,7 @@ class AuthProvider extends ChangeNotifier {
     final uid = _userId;
     if (uid == null) return;
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('addresses')
           .select()
           .eq('user_id', uid)
@@ -695,7 +702,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> _clearDefaults(String uid) {
-    return SupabaseService.client
+    return FirebaseService.client
         .from('addresses')
         .update({'is_default': false})
         .eq('user_id', uid)
@@ -708,7 +715,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final makeDefault = address.isDefault || _addresses.isEmpty;
       if (makeDefault) await _clearDefaults(uid);
-      await SupabaseService.client
+      await FirebaseService.client
           .from('addresses')
           .insert(address.copyWith(isDefault: makeDefault).toRow(uid));
       await loadAddresses();
@@ -724,7 +731,7 @@ class AuthProvider extends ChangeNotifier {
     if (uid == null) return false;
     try {
       if (address.isDefault) await _clearDefaults(uid);
-      await SupabaseService.client
+      await FirebaseService.client
           .from('addresses')
           .update(address.toRow(uid))
           .eq('id', id)
@@ -742,7 +749,7 @@ class AuthProvider extends ChangeNotifier {
     if (uid == null) return false;
     try {
       await _clearDefaults(uid);
-      await SupabaseService.client
+      await FirebaseService.client
           .from('addresses')
           .update({'is_default': true})
           .eq('id', id)
@@ -759,7 +766,7 @@ class AuthProvider extends ChangeNotifier {
     final uid = _userId;
     if (uid == null) return false;
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('addresses')
           .delete()
           .eq('id', id)

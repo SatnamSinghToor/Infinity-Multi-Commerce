@@ -2,7 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../widgets/gradient_app_bar.dart';
 import '../../widgets/role_common.dart';
@@ -25,7 +25,7 @@ class _AdminReliabilityScreenState extends State<AdminReliabilityScreen> {
 
   Future<void> _load() async {
     try {
-      final data = await SupabaseService.client.rpc(
+      final data = await FirebaseService.client.rpc(
         'admin_reliability_metrics',
       );
       if (mounted) {

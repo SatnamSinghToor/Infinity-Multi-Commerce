@@ -7,10 +7,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:supabase/supabase.dart' show FileOptions;
 
 import '../../services/background_removal_service.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/safe_state.dart';
 import '../../widgets/gradient_app_bar.dart';
@@ -53,12 +52,12 @@ class _AdminBgRemovalScreenState extends State<AdminBgRemovalScreen> {
     });
 
     try {
-      final adminId = SupabaseService.client.auth.currentUser?.id;
+      final adminId = FirebaseService.client.auth.currentUser?.id;
       if (adminId == null) {
         _log('Not signed in - sign in as an admin and try again.');
         return;
       }
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('products')
           .select('id, name, image_url')
           .not('image_url', 'is', null);
@@ -111,7 +110,7 @@ class _AdminBgRemovalScreenState extends State<AdminBgRemovalScreen> {
           }
 
           final storagePath = '$adminId/bg-removed/$id.png';
-          await SupabaseService.client.storage
+          await FirebaseService.client.storage
               .from('product-images')
               .uploadBinary(
                 storagePath,
@@ -122,11 +121,11 @@ class _AdminBgRemovalScreenState extends State<AdminBgRemovalScreen> {
                 ),
               );
 
-          final publicUrl = SupabaseService.client.storage
+          final publicUrl = FirebaseService.client.storage
               .from('product-images')
               .getPublicUrl(storagePath);
 
-          await SupabaseService.client
+          await FirebaseService.client
               .from('products')
               .update({'image_url': publicUrl})
               .eq('id', id);

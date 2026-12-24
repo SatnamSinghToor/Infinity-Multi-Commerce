@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:infinity/l10n/app_localizations.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/gradient_app_bar.dart';
@@ -50,7 +50,7 @@ class _AdminModerationScreenState extends State<AdminModerationScreen> {
       _loadFailed = false;
     });
     try {
-      final client = SupabaseService.client;
+      final client = FirebaseService.client;
       final returns = await client
           .from('return_requests')
           .select('id')

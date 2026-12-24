@@ -8,6 +8,7 @@ import '../widgets/listing_common.dart';
 import 'cart_screen.dart';
 import 'categories_screen.dart';
 import 'home_screen.dart';
+import 'orders_screen.dart';
 import 'profile_screen.dart';
 
 class MainShell extends StatefulWidget {
@@ -17,12 +18,24 @@ class MainShell extends StatefulWidget {
 
   static const home = 0;
   static const categories = 1;
+  static const orders = 2;
   static const cart = 2;
   static const profile = 3;
 
   static void goTo(BuildContext context, int index) {
+    if (index == cart) {
+      openCart(context);
+      return;
+    }
     tab.value = index;
     Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  static void openCart(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const CartScreen()),
+    );
   }
 
   @override
@@ -59,11 +72,16 @@ class _MainShellState extends State<MainShell>
     super.dispose();
   }
 
-  static const _builders = <WidgetBuilder>[_home, _categories, _cart, _profile];
+  static const _builders = <WidgetBuilder>[
+    _home,
+    _categories,
+    _orders,
+    _profile,
+  ];
 
   static Widget _home(BuildContext _) => const HomeScreen();
   static Widget _categories(BuildContext _) => const CategoriesScreen();
-  static Widget _cart(BuildContext _) => const CartScreen();
+  static Widget _orders(BuildContext _) => const OrdersScreen();
   static Widget _profile(BuildContext _) => const ProfileScreen();
 
   @override
@@ -72,6 +90,9 @@ class _MainShellState extends State<MainShell>
       valueListenable: MainShell.tab,
       builder: (context, index, _) {
         _opened.add(index);
+        final pageColor = index == MainShell.home
+            ? AppConstants.homePageBackground
+            : AppConstants.backgroundColor;
         return Scaffold(
           backgroundColor: AppConstants.backgroundColor,
 
@@ -89,17 +110,30 @@ class _MainShellState extends State<MainShell>
             ),
           ),
 
-          bottomNavigationBar: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (index == MainShell.home || index == MainShell.categories)
-                const ViewCartPill(),
-              if (index != MainShell.cart)
+          bottomNavigationBar: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  pageColor.withValues(alpha: 0),
+                  pageColor,
+                ],
+                stops: const [0, 0.45],
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (index == MainShell.home || index == MainShell.categories)
+                  const ViewCartPill(),
+                const SizedBox(height: 8),
                 BottomNavWidget(
                   currentIndex: index,
                   onTap: (i) => MainShell.tab.value = i,
                 ),
-            ],
+              ],
+            ),
           ),
         );
       },

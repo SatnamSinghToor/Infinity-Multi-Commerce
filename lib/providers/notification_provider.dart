@@ -5,7 +5,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/app_notification.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 
 class _PendingDelete {
   final AppNotification item;
@@ -37,7 +37,7 @@ class NotificationProvider extends ChangeNotifier {
 
   int get unreadCount => _all.where((n) => !n.isArchived && !n.isRead).length;
 
-  String? get _userId => SupabaseService.client.auth.currentUser?.id;
+  String? get _userId => FirebaseService.client.auth.currentUser?.id;
 
   void resetLocal() {
     _watch?.cancel();
@@ -59,11 +59,13 @@ class NotificationProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final rows = await SupabaseService.client
-          .from('notifications')
-          .select()
-          .eq('user_id', uid)
-          .order('created_at', ascending: false);
+      final rows =
+          (await FirebaseService.client
+                  .from('notifications')
+                  .select()
+                  .eq('user_id', uid)
+                  .order('created_at', ascending: false))
+              as List<Map<String, dynamic>>;
 
       _all
         ..clear()
@@ -90,7 +92,7 @@ class NotificationProvider extends ChangeNotifier {
   void watchLive() {
     final uid = _userId;
     if (uid == null || _watch != null) return;
-    _watch = SupabaseService.client
+    _watch = FirebaseService.client
         .from('notifications')
         .stream(primaryKey: ['id'])
         .eq('user_id', uid)
@@ -179,7 +181,7 @@ class NotificationProvider extends ChangeNotifier {
     return _apply(
       id,
       (n) => n.copyWith(isRead: read),
-      () => SupabaseService.client
+      () => FirebaseService.client
           .from('notifications')
           .update({'is_read': read})
           .eq('id', id),
@@ -192,7 +194,7 @@ class NotificationProvider extends ChangeNotifier {
     return _applyMany(
       _all.where((n) => !n.isArchived && !n.isRead),
       (n) => n.copyWith(isRead: true),
-      () => SupabaseService.client
+      () => FirebaseService.client
           .from('notifications')
           .update({'is_read': true})
           .eq('user_id', uid)
@@ -206,7 +208,7 @@ class NotificationProvider extends ChangeNotifier {
     return _apply(
       id,
       (n) => n.copyWith(archivedAt: at),
-      () => SupabaseService.client
+      () => FirebaseService.client
           .from('notifications')
           .update({'archived_at': at.toUtc().toIso8601String()})
           .eq('id', id),
@@ -217,7 +219,7 @@ class NotificationProvider extends ChangeNotifier {
     return _apply(
       id,
       (n) => n.copyWith(clearArchived: true),
-      () => SupabaseService.client
+      () => FirebaseService.client
           .from('notifications')
           .update({'archived_at': null})
           .eq('id', id),
@@ -231,7 +233,7 @@ class NotificationProvider extends ChangeNotifier {
     return _applyMany(
       _all.where((n) => !n.isArchived),
       (n) => n.copyWith(archivedAt: at),
-      () => SupabaseService.client
+      () => FirebaseService.client
           .from('notifications')
           .update({'archived_at': at.toUtc().toIso8601String()})
           .eq('user_id', uid)
@@ -263,7 +265,7 @@ class NotificationProvider extends ChangeNotifier {
     final pending = _pendingDeletes.remove(id);
     if (pending == null) return;
     try {
-      await SupabaseService.client.from('notifications').delete().eq('id', id);
+      await FirebaseService.client.from('notifications').delete().eq('id', id);
     } catch (e) {
       debugPrint('Notification delete failed: $e');
 
@@ -284,7 +286,7 @@ class NotificationProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final query = SupabaseService.client
+      final query = FirebaseService.client
           .from('notifications')
           .delete()
           .eq('user_id', uid);

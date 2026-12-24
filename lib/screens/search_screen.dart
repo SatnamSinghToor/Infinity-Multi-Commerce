@@ -449,7 +449,7 @@ class _SearchScreenState extends State<SearchScreen> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFF6E4), Color(0xFFFFFAF0), Color(0xFFFFFEFB)],
+          colors: [Color(0xFFF0F8ED), Color(0xFFF7FBF4), Color(0xFFFCFEFB)],
           stops: [0, 0.7, 1],
         ),
         border: Border(bottom: BorderSide(color: _headerLine)),
@@ -1176,7 +1176,7 @@ class _SearchCartBar extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFFFF7A1A), Color(0xFFFF8F1F)],
+              colors: [Color(0xFF0E9F18), Color(0xFF12A71C)],
             ),
             borderRadius: BorderRadius.circular(29),
             boxShadow: [
@@ -1277,7 +1277,7 @@ class _SearchCartBar extends StatelessWidget {
                     errorBuilder: (_, __, ___) => const Icon(
                       Iconsax.shopping_cart_copy,
                       size: 16,
-                      color: Color(0xFFFF7A1A),
+                      color: Color(0xFF0E9F18),
                     ),
                   ),
                 ),
@@ -1300,7 +1300,7 @@ class _SearchCartBar extends StatelessWidget {
       child: const Icon(
         Iconsax.shopping_cart_copy,
         size: 20,
-        color: Color(0xFFFF7A1A),
+        color: Color(0xFF0E9F18),
       ),
     );
   }

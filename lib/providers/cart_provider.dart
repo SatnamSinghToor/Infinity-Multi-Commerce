@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/cart_item.dart';
 import '../models/product.dart';
 import '../services/analytics.dart';
-import '../services/supabase_service.dart';
+import '../services/firebase_service.dart';
 
 class CartProvider extends ChangeNotifier {
   final List<CartItem> _items = [];
@@ -26,7 +26,7 @@ class CartProvider extends ChangeNotifier {
   double get totalAmount =>
       _items.fold(0.0, (sum, item) => sum + item.totalPrice);
 
-  String? get _userId => SupabaseService.client.auth.currentUser?.id;
+  String? get _userId => FirebaseService.client.auth.currentUser?.id;
 
   String? _loadedFor;
 
@@ -72,7 +72,7 @@ class CartProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('cart_items')
           .select(
             'id, qty, quantity, variant_id, '
@@ -147,7 +147,7 @@ class CartProvider extends ChangeNotifier {
     final uid = _userId;
     if (uid == null) return;
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('cart_items')
           .upsert(
             _serverRow(uid, item, quantity),
@@ -166,7 +166,7 @@ class CartProvider extends ChangeNotifier {
     final uid = _userId;
     if (uid == null) return false;
     try {
-      final client = SupabaseService.client;
+      final client = FirebaseService.client;
       for (final item in _items) {
         await client
             .from('cart_items')
@@ -214,7 +214,7 @@ class CartProvider extends ChangeNotifier {
     final uid = _userId;
     if (uid == null) return;
     try {
-      var query = SupabaseService.client
+      var query = FirebaseService.client
           .from('cart_items')
           .delete()
           .eq('customer_id', uid)
@@ -365,7 +365,7 @@ class CartProvider extends ChangeNotifier {
     notifyListeners();
     final uid = _userId;
     if (uid == null) return;
-    SupabaseService.client
+    FirebaseService.client
         .from('cart_items')
         .delete()
         .eq('customer_id', uid)

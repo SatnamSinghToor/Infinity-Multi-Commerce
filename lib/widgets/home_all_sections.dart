@@ -124,11 +124,30 @@ class HomeAllSections {
 
   static List<_Group> _groups(ProductProvider provider) {
     final out = <_Group>[];
+    final beautyProducts = <Product>[];
+    final seenBeautyIds = <String>{};
+    final beautySubMap = <String, List<Product>>{};
+
     for (final name in provider.categories.skip(1)) {
+      final isBeauty = name.toLowerCase().contains('beauty');
       final products = provider.allProducts
           .where((p) => provider.inCategoryGroup(p, name))
           .toList();
       if (products.isEmpty) continue;
+
+      if (isBeauty) {
+        for (final p in products) {
+          if (seenBeautyIds.add(p.id)) beautyProducts.add(p);
+        }
+        for (final sub in provider.subCategoriesOf(name)) {
+          final inSub = products.where((p) => p.category == sub).toList();
+          if (inSub.isNotEmpty) {
+            beautySubMap[sub] = [...(beautySubMap[sub] ?? []), ...inSub];
+          }
+        }
+        continue;
+      }
+
       final subs = <_Sub>[];
       for (final sub in provider.subCategoriesOf(name)) {
         final inSub = products.where((p) => p.category == sub).toList();
@@ -136,6 +155,15 @@ class HomeAllSections {
       }
       out.add(_Group(name, products, subs));
     }
+
+    if (beautyProducts.isNotEmpty) {
+      final subs = beautySubMap.entries
+          .map((e) => _Sub(e.key, e.value))
+          .toList()
+        ..sort((a, b) => b.products.length.compareTo(a.products.length));
+      out.add(_Group('Beauty', beautyProducts, subs));
+    }
+
     out.sort((a, b) => b.products.length.compareTo(a.products.length));
     return out;
   }
@@ -363,6 +391,8 @@ class _CollageCard extends StatelessWidget {
 class _TileBlock {
   const _TileBlock._();
 
+  static const double _tileSize = 76;
+
   static List<Widget> slivers(
     BuildContext context,
     ProductProvider provider,
@@ -373,32 +403,89 @@ class _TileBlock {
       SliverToBoxAdapter(child: sectionHeading(group.name)),
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        sliver: SliverGrid.count(
-          crossAxisCount: 4,
-          mainAxisSpacing: 14,
-          crossAxisSpacing: 10,
-          childAspectRatio: 0.68,
-          children: [
-            for (var i = 0; i < subs.length; i++)
-              CategoryTile(
-                name: subs[i].name,
-                imageUrl: categoryImageUrl(provider, subs[i].name),
+        sliver: subs.length <= 3
+            ? _sparseRow(provider, subs, group.name)
+            : SliverGrid.count(
+                crossAxisCount: 4,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 10,
+                childAspectRatio: 1,
+                children: [
+                  for (var i = 0; i < subs.length; i++)
+                    CategoryTile(
+                      name: subs[i].name,
+                      imageUrl: _exactImage(provider, subs[i].name),
+                      icon: Iconsax.category_copy,
+                      tint: const Color(0xFFF2F4F8),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CategoryListingScreen(
+                            title: group.name,
+                            initialCategory: subs[i].name,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+      ),
+    ];
+  }
+
+  static SliverToBoxAdapter _sparseRow(
+      ProductProvider provider, List<_Sub> subs, String groupName) {
+    return SliverToBoxAdapter(
+      child: SizedBox(
+        height: _tileSize + 60,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: subs.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 12),
+          itemBuilder: (context, i) {
+            final sub = subs[i];
+            return SizedBox(
+              width: _tileSize,
+              child: CategoryTile(
+                name: sub.name,
+                imageUrl: _exactImage(provider, sub.name),
                 icon: Iconsax.category_copy,
-                tint: categoryTints[i % categoryTints.length],
+                tint: const Color(0xFFF2F4F8),
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (_) => CategoryListingScreen(
-                      title: group.name,
-                      initialCategory: subs[i].name,
+                      title: groupName,
+                      initialCategory: sub.name,
                     ),
                   ),
                 ),
               ),
-          ],
+            );
+          },
         ),
       ),
-    ];
+    );
+  }
+
+  static String? _exactImage(ProductProvider provider, String subName) {
+    // Prefer a product whose name matches the sub-category, so a tile does
+    // not end up showing an unrelated product (e.g. Colgate under Bath & Body).
+    final needle = subName.toLowerCase();
+    for (final p in provider.allProducts) {
+      if (p.category == subName &&
+          (p.imageUrl ?? '').isNotEmpty &&
+          p.name.toLowerCase().contains(needle)) {
+        return p.imageUrl;
+      }
+    }
+    for (final p in provider.allProducts) {
+      if (p.category == subName && (p.imageUrl ?? '').isNotEmpty) {
+        return p.imageUrl;
+      }
+    }
+    return null;
   }
 }
 
@@ -574,7 +661,7 @@ class _SeeAllTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 const Icon(
-                  Iconsax.arrow_right_3_copy,
+                  Icons.arrow_forward_rounded,
                   size: 16,
                   color: AppConstants.textPrimaryColor,
                 ),

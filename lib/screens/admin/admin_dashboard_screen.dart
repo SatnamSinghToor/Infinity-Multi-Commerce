@@ -10,7 +10,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../providers/edit_mode_provider.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/format.dart';
 import '../../utils/safe_state.dart';
 import '../../utils/tokens.dart';
@@ -141,7 +141,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       _loadFailed = false;
     });
     try {
-      final client = SupabaseService.client;
+      final client = FirebaseService.client;
       final s = _Snapshot();
       final now = DateTime.now();
       final today = DateUtils.dateOnly(now);
@@ -731,12 +731,12 @@ class _TodayCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF14121A), Color(0xFF3A1D0A), Color(0xFFB84A00)],
+          colors: [Color(0xFF14121A), Color(0xFF3A1D0A), Color(0xFF0B6B12)],
           stops: [0, 0.55, 1],
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFB84A00).withValues(alpha: 0.25),
+            color: const Color(0xFF0B6B12).withValues(alpha: 0.25),
             blurRadius: 18,
             offset: const Offset(0, 8),
           ),
@@ -1099,7 +1099,7 @@ class _ActionQueue extends StatelessWidget {
     final items = <_QueueItem>[
       _QueueItem(
         icon: Iconsax.shop_add_copy,
-        color: const Color(0xFFB84A00),
+        color: const Color(0xFF0B6B12),
         title: l10n.adminDashQueueSellerApps,
         subtitle: l10n.adminDashQueueSellerAppsSub,
         count: d.sellerApplications,
@@ -1139,7 +1139,7 @@ class _ActionQueue extends StatelessWidget {
       ),
       _QueueItem(
         icon: Iconsax.undo_copy,
-        color: const Color(0xFFFF7A1A),
+        color: const Color(0xFF0E9F18),
         title: l10n.adminDashQueueReturns,
         subtitle: l10n.adminDashQueueReturnsSub,
         count: d.pendingReturns,
@@ -1483,7 +1483,7 @@ class _MarketplaceGrid extends StatelessWidget {
           label: l10n.adminDashSellers,
           value: _compact(d.sellersApproved),
           icon: Iconsax.shop_copy,
-          color: const Color(0xFFB84A00),
+          color: const Color(0xFF0B6B12),
           trend: d.sellerApplications > 0
               ? l10n.adminDashAwaitingApproval(d.sellerApplications)
               : l10n.adminDashOfRegistered(d.sellers),
@@ -1732,7 +1732,7 @@ class _ManageGrid extends StatelessWidget {
       _ManageTile(
         icon: Iconsax.receipt_2_copy,
         label: l10n.adminDashTileOrders,
-        color: const Color(0xFFB84A00),
+        color: const Color(0xFF0B6B12),
         onTap: () => onOpen(const AdminOrdersScreen()),
       ),
       _ManageTile(
@@ -1764,7 +1764,7 @@ class _ManageGrid extends StatelessWidget {
       _ManageTile(
         icon: Iconsax.image_copy,
         label: l10n.adminBannersTitle,
-        color: const Color(0xFFFF7A1A),
+        color: const Color(0xFF0E9F18),
         onTap: () => onOpen(const AdminBannersScreen()),
       ),
       _ManageTile(

@@ -6,7 +6,7 @@ import 'package:infinity/l10n/app_localizations.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 import '../../models/review.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/tokens.dart';
 import '../../utils/format.dart';
@@ -55,7 +55,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
 
   Future<void> _refreshProduct() async {
     try {
-      final row = await SupabaseService.client
+      final row = await FirebaseService.client
           .from('products')
           .select(
             'id, name, description, price, mrp, unit, stock, is_active, '
@@ -67,7 +67,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
       setState(() => _product = Map<String, dynamic>.from(row));
       final categoryId = row['category_id'];
       if (categoryId == null) return;
-      final category = await SupabaseService.client
+      final category = await FirebaseService.client
           .from('categories')
           .select('name')
           .eq('id', categoryId)
@@ -90,7 +90,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
 
   Future<void> _loadSales() async {
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('order_items')
           .select('quantity, price_at_purchase, orders(status)')
           .eq('product_id', _productId);
@@ -132,7 +132,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
     final show = !(_product['is_active'] as bool? ?? true);
     setState(() => _isToggling = true);
     try {
-      await SupabaseService.client
+      await FirebaseService.client
           .from('products')
           .update({'is_active': show})
           .eq('id', _productId);
@@ -154,11 +154,13 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
 
   Future<void> _loadReviews() async {
     try {
-      final rows = await SupabaseService.client
-          .from('reviews')
-          .select()
-          .eq('product_id', widget.product['id'] as String)
-          .order('created_at', ascending: false);
+      final rows =
+          (await FirebaseService.client
+                  .from('reviews')
+                  .select()
+                  .eq('product_id', widget.product['id'] as String)
+                  .order('created_at', ascending: false))
+              as List<Map<String, dynamic>>;
       if (mounted) {
         setState(() => _reviews = rows.map(Review.fromSupabaseRow).toList());
       }

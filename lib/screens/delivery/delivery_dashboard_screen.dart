@@ -11,7 +11,7 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/location_tracking_service.dart';
 import '../../services/delivery_proof_service.dart';
-import '../../services/supabase_service.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/format.dart';
 import '../../utils/launch_actions.dart';
@@ -94,7 +94,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
       );
     }
 
-    _availableWatch = SupabaseService.client
+    _availableWatch = FirebaseService.client
         .from('orders')
         .stream(primaryKey: ['id'])
         .eq('status', 'ready_for_pickup')
@@ -102,7 +102,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
           reload,
           onError: (Object e) => debugPrint('Dashboard watch failed: $e'),
         );
-    _mineWatch = SupabaseService.client
+    _mineWatch = FirebaseService.client
         .from('orders')
         .stream(primaryKey: ['id'])
         .eq('delivery_id', userId)
@@ -120,7 +120,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
       _loadFailed = false;
     });
     try {
-      final available = await SupabaseService.client
+      final available = await FirebaseService.client
           .from('orders')
           .select(
             'id, delivery_address, total_amount, status, delivery_fee, '
@@ -128,7 +128,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
           )
           .eq('status', 'ready_for_pickup')
           .isFilter('delivery_id', null);
-      final mine = await SupabaseService.client
+      final mine = await FirebaseService.client
           .from('orders')
           .select(
             'id, delivery_address, total_amount, status, delivery_fee, '
@@ -136,15 +136,15 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
           )
           .eq('delivery_id', userId)
           .neq('status', 'delivered');
-      final ratings = await SupabaseService.client
+      final ratings = await FirebaseService.client
           .from('delivery_ratings')
           .select('rating')
           .eq('delivery_id', userId);
-      final earnings = await SupabaseService.client
+      final earnings = await FirebaseService.client
           .from('delivery_earnings')
           .select('amount, created_at')
           .eq('partner_id', userId);
-      final all = await SupabaseService.client
+      final all = await FirebaseService.client
           .from('orders')
           .select('id, status, total_amount, payment_method, created_at')
           .eq('delivery_id', userId);
@@ -175,7 +175,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
             if (o['seller_id'] != null) o['seller_id'] as String,
         };
         if (sellerIds.isNotEmpty) {
-          final rows = await SupabaseService.client
+          final rows = await FirebaseService.client
               .from('stores')
               .select('owner_id, name, address')
               .inFilter('owner_id', sellerIds.toList());
@@ -188,7 +188,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
             if (o['customer_id'] != null) o['customer_id'] as String,
         };
         if (customerIds.isNotEmpty) {
-          final customers = await SupabaseService.client
+          final customers = await FirebaseService.client
               .from('profiles')
               .select('id, phone')
               .inFilter('id', customerIds.toList());
@@ -202,7 +202,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
 
       double? balance;
       try {
-        final rows = await SupabaseService.client.rpc('payout_balance');
+        final rows = await FirebaseService.client.rpc('payout_balance');
         if (rows is List && rows.isNotEmpty) {
           final row = Map<String, dynamic>.from(rows.first as Map);
           final earned = (row['earned'] as num?)?.toDouble() ?? 0;
@@ -253,7 +253,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
     final l10n = AppLocalizations.of(context);
     final userId = context.read<AuthProvider>().userId;
     try {
-      final claimed = await SupabaseService.client
+      final claimed = await FirebaseService.client
           .from('orders')
           .update({'delivery_id': userId})
           .eq('id', orderId)
@@ -278,7 +278,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
 
     if (deliveryFee > 0) {
       try {
-        await SupabaseService.client.from('delivery_earnings').insert({
+        await FirebaseService.client.from('delivery_earnings').insert({
           'partner_id': partnerId,
           'order_id': orderId,
           'amount': deliveryFee,
@@ -294,7 +294,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
   Future<void> _startDelivery(String orderId) async {
     final userId = context.read<AuthProvider>().userId;
     try {
-      final rows = await SupabaseService.client
+      final rows = await FirebaseService.client
           .from('orders')
           .update({'status': 'out_for_delivery'})
           .eq('id', orderId)
@@ -1183,8 +1183,8 @@ class _StatusChart extends StatelessWidget {
 
   static const _shades = [
     AppConstants.primaryColor,
-    Color(0xFFFF9D52),
-    Color(0xFFFFCFA6),
+    Color(0xFF5CC464),
+    Color(0xFFBDE8BF),
   ];
 
   @override
