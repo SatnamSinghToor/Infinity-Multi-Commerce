@@ -189,8 +189,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
     border: Color(0xFFE4E8E4),
     primary: Color(0xFF0E9F18),
     onPrimary: Color(0xFFFFFFFF),
-    accent: Color(0xFFD9DE53),
-    danger: Color(0xFFE0393E),
+    accent: Color(0xFFE7E87F),
+    danger: Color(0xFFE53935),
     success: Color(0xFF0E9F18),
   );
 
